@@ -417,8 +417,7 @@ since diverged — you own it — so a fix to that template reaches this file on
 plugin's `/graph-patch`. Suggest it here. Never auto-run it, and never claim to know whether patches are
 pending: what has been applied here is recorded in this project's `.commons.yml` under `generated:`, but
 what *exists* to apply lives in the plugin's delta log, which this skill has no path to and must not go
-looking for. `/graph-patch` reads the log of the installed plugin and checks whether that install is the
-published version; let it answer.
+looking for. Let `/graph-patch` answer.
 
 Cadence, because a line on every run carries no information and gets tuned out:
 
@@ -433,8 +432,7 @@ Cadence, because a line on every run carries no information and gets tuned out:
 - **Can't tell** — raise it. A redundant line is cheap; the other error is the defect being fixed.
 
 Keep it to a line, and keep it a suggestion to check rather than a claim that anything is waiting:
-*"This graph may have template patches pending; `/graph-patch` will say whether any apply, and whether
-the installed plugin is too old to know."*
+*"This graph may have template patches pending; `/graph-patch` will say whether any apply."*
 
 **A missing entity *type* belongs here too.** Not a missing note — a missing *kind*. If this run kept
 naming a category of thing that this graph has no declared type for, say so here. It surfaces in the

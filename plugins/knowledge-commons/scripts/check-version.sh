@@ -38,11 +38,10 @@ unknown() {
   exit "$EXIT_UNKNOWN"
 }
 
-# Sets VERSION from the text of a plugin.json. Fails unless the text holds exactly one
+# Prints the version in the text of a plugin.json. Fails unless the text holds exactly one
 # "version" key with a plain X.Y.Z value: anything else (an error page, a manifest whose
 # shape changed) is not something to compare. The offending text is never printed, since
 # on the published side it came off the network.
-VERSION=""
 read_version() {
   local re='"version"[[:space:]]*:[[:space:]]*"([^"]*)"' text="$1" v
   [[ "$text" =~ $re ]] || return 1
@@ -50,7 +49,7 @@ read_version() {
   text="${text#*"${BASH_REMATCH[0]}"}"
   [[ "$text" =~ $re ]] && return 1
   [[ "$v" =~ ^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}$ ]] || return 1
-  VERSION="$v"
+  printf '%s' "$v"
 }
 
 # True when version $1 is lower than $2. By number, not as text: 0.9.1 is below 0.10.2.
@@ -70,15 +69,12 @@ lower() {
 
 MANIFEST="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)/.claude-plugin/plugin.json"
 [ -r "$MANIFEST" ] || unknown "cannot read $MANIFEST"
-read_version "$(< "$MANIFEST")" || unknown "no single X.Y.Z version in $MANIFEST"
-INSTALLED="$VERSION"
+INSTALLED="$(read_version "$(< "$MANIFEST")")" || unknown "no single X.Y.Z version in $MANIFEST"
 
 command -v curl >/dev/null 2>&1 || unknown "curl not found on PATH"
-BODY="$(curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 5 --max-time 15 "$PUBLISHED_URL" 2>/dev/null)"
-rc=$?
-[ "$rc" -eq 0 ] || unknown "could not fetch $PUBLISHED_URL (curl exit $rc)"
-read_version "$BODY" || unknown "no single X.Y.Z version in the reply from $PUBLISHED_URL"
-PUBLISHED="$VERSION"
+BODY="$(curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 5 --max-time 15 "$PUBLISHED_URL" 2>/dev/null)" ||
+  unknown "could not fetch $PUBLISHED_URL (curl exit $?)"
+PUBLISHED="$(read_version "$BODY")" || unknown "no single X.Y.Z version in the reply from $PUBLISHED_URL"
 
 if lower "$INSTALLED" "$PUBLISHED"; then
   printf 'check-version: BEHIND — installed %s, published %s.\n' "$INSTALLED" "$PUBLISHED"

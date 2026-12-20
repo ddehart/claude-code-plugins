@@ -168,7 +168,8 @@ The log a run reads is the installed plugin's, so `/graph-patch` first compares 
 with the published one (`scripts/check-version.sh`, one HTTPS request to GitHub, no account needed). If
 the install is behind, or the check can't run, the report says so beside its result. It never updates the
 plugin. To update, run both of these from the project, then restart Claude Code; without the first, the
-second can call an old version the latest:
+second can call an old version the latest. Or turn on auto-update for the marketplace, in the Marketplaces
+tab of `/plugin`.
 
 ```bash
 claude plugin marketplace update ddehart-plugins

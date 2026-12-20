@@ -143,7 +143,7 @@ Entries are append-only and ordered by version.
     screen runs, and require saying so explicitly whenever the copy did not reach the remote's
     tip — including when a fetch succeeds but the fast-forward is refused?
 
-# Superseded (0.11.0) by report-patch-check-log-status: /graph-patch reads the installed log, which is
+# Superseded (0.11.0) by report-patch-check-no-log-claim: /graph-patch reads the installed log, which is
 # not always the current one. Kept unchanged because graphs have this id stamped.
 - id: step10-pending-patches
   file: process
@@ -743,7 +743,7 @@ Entries are append-only and ordered by version.
     unchecked, and a filesystem path to the script in place of the skill name. In the plugin's own
     source repository, running the script by its repo-relative source path passes.
 
-- id: report-patch-check-log-status
+- id: report-patch-check-no-log-claim
   file: process
   anchor: "## 12. Report"
   version: 0.11.0
@@ -751,13 +751,12 @@ Entries are append-only and ordered by version.
   instruction: >
     Have the run report suggest the plugin's /graph-patch skill as the way to find out whether template
     fixes are pending for this skill. This is the end state step10-pending-patches described with one
-    claim corrected, so a graph that applied that delta needs only the claim changed. (a) The generated
+    claim removed, so a graph that applied that delta needs only that claim taken out. (a) The generated
     skill must not read the delta log itself and must not assert that patches are pending: it has no
-    path to the plugin. (b) Describe /graph-patch as reading the log of the installed plugin and
-    checking whether that install is the published version. Remove any statement, in the section's prose
-    or in its sample suggestion line, that /graph-patch always reads the current or latest log, or that
-    its answer is authoritative without that check. A section that only says to suggest /graph-patch and
-    let it answer, with no such statement, needs no change on this point. (c) Suggest, never auto-run:
+    path to the plugin. (b) Remove any statement, in the section's prose or in its sample suggestion
+    line, about which log /graph-patch reads, how current that log is, or how authoritative its answer
+    is. Saying to suggest /graph-patch and let it answer is enough; don't replace the old claim with a
+    description of how /graph-patch checks itself. (c) Suggest, never auto-run:
     /graph-patch edits hand-written prose under per-delta approval. (d) Gate the suggestion on a stated
     cadence: every run while this project's .commons.yml has no generated: block; about monthly once a
     block exists; and whenever the cadence cannot be determined. Make the monthly arm durable, with a
@@ -772,9 +771,10 @@ Entries are append-only and ordered by version.
     run in devbox on installed 0.9.1 found all 16 of its deltas applied while published 0.10.2 carried
     two more; a manual comparison with GitHub caught it and nothing in the skill would have. From 0.11.0
     /graph-patch compares its install with the published version and says when it is behind or could not
-    check, which is what this line may now promise. The claim matters here because this line is what a
-    reader has in mind when the answer comes back: told the log is always current, they read "nothing
-    pending" as final. Points (a), (c) and (d) are step10-pending-patches', unchanged, and are restated so
+    check. The claim matters because this line is what a reader has in mind when the answer comes back:
+    told the log is always current, they read "nothing pending" as final. It is removed rather than
+    corrected because a project-owned file that describes how a plugin skill works goes stale when the
+    skill changes, and each correction costs every graph another approval. Points (a), (c) and (d) are step10-pending-patches', unchanged, and are restated so
     this entry is complete on its own and the superseded one, which would propose the wrong claim, never
     needs applying.
   satisfied-test: >
@@ -785,9 +785,9 @@ Entries are append-only and ordered by version.
     was raised before, does it name a fixed record to write and look for that survives the changelog's
     monthly rotation (a marker looked for in the archive as well as the live changelog, or a graph's own
     log)? The section FAILS if it says, as a current instruction or in its sample suggestion line, that
-    /graph-patch reads the current, latest, or up-to-date delta log, or that its answer is authoritative,
-    unless the same passage says that /graph-patch checks whether the install is out of date. A section
-    that names /graph-patch and makes no claim about how current its log is passes.
+    /graph-patch reads the current, latest, or up-to-date delta log, or that its answer is authoritative.
+    A section that names /graph-patch and makes no claim about how current its log is passes, and so does
+    one that says its answer depends on the installed version.
 ```
 
 ## A numbering divergence the 0.6.0 entries introduce

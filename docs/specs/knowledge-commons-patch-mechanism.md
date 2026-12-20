@@ -292,13 +292,18 @@ from an old log is the silent gap this mechanism exists to end, with a clean bil
   any user. The local marketplace clone was rejected: with the clone left at 0.9.1, `claude plugin update`
   said "already at the latest version (0.9.1)" while 0.10.2 was published (tested 2026-12-20). That is
   also why the report gives two commands, the catalog refresh first.
-- *Version, not delta ids.* An install can be behind with no new deltas, and the report then warns for
-  nothing. Comparing ids would mean reading a downloaded log into the session, for a warning whose
-  remedy is the same update.
+- *Version, not delta ids.* An install can be behind with no new deltas (0.10.1 and 0.10.2 added none),
+  so the report can only say the log *may* be missing fixes. Comparing the ids in the two logs would be
+  exact about new entries, but would call an install current when a release reworded an entry or changed
+  this skill, as 0.8.1 and 0.9.1 did. The remedy is the same update either way. Revisit if the warning
+  proves noisy enough to be ignored.
+- *One exit.* Step 3's stops used to end the run before the report, so anything every run must say had to
+  be repeated at each. They now go to step 7, which states the rule once.
 - *The script decides, not the model.* `0.9.1` and `0.10.2` sort the wrong way as text, and an offline
   check must not read as a pass. Both are tested cases.
-- *The template.* Its report step said `/graph-patch` "always reads the current log". It now says what
-  the skill does, with `report-patch-check-log-status` superseding `step10-pending-patches` (D24).
+- *The template.* Its report step said `/graph-patch` "always reads the current log". It now makes no
+  claim about the log: a project-owned file that describes how a plugin skill works goes stale when the
+  skill changes. `report-patch-check-no-log-claim` supersedes `step10-pending-patches` (D24).
 
 ### Keeping the log honest
 

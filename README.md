@@ -124,7 +124,10 @@ Once installed, the agents and skills are automatically available. Claude will p
 
 ## Updating
 
+Refresh the marketplace first. Without that, an update can call an old version the latest.
+
 ```bash
+/plugin marketplace update ddehart-plugins
 /plugin update dev-workflow@ddehart-plugins
 /plugin update meta-claude@ddehart-plugins
 /plugin update pm-workflow@ddehart-plugins
