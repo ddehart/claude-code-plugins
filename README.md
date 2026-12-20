@@ -69,7 +69,7 @@ Generator for per-project knowledge graphs with cross-domain promotion. Scaffold
 | `graph-init` | Interview → `.commons.yml` + graph scaffold + generated project-owned `process` and `knowledge-graph` skills; `--config-only` wires an existing hand-built graph into promotion |
 | `promote` | Derive a portable claim into a target graph (or a rule into the instruction tier) with association against the target's maps and per-promotion approval |
 | `graduate` | Walk a receiving graph's eligible open questions one at a time and propose moves for each (graduate to a principle, split, move claims to an existing note, retitle, or hold), with per-review approval; `promote` offers the same review when a promotion makes a question eligible |
-| `graph-patch` | Propagate template fixes into a project's already-generated, hand-sharpened skills without regenerating them — applies each pending change by judgment, verifies it landed, and records what was applied |
+| `graph-patch` | Propagate template fixes into a project's already-generated, hand-sharpened skills without regenerating them — applies each pending change by judgment, verifies it landed, records what was applied, and says when the installed plugin is out of date |
 | `conventions`, `scan-secrets`, `check-wikilinks` | Helpers generated skills invoke by name to reach the plugin's conventions doc, secret scanner, and wrapped-wikilink check at the installed version, so no plugin path is ever written into a project |
 
 ### activity-data
@@ -124,7 +124,10 @@ Once installed, the agents and skills are automatically available. Claude will p
 
 ## Updating
 
+Refresh the marketplace first. Without that, an update can call an old version the latest.
+
 ```bash
+/plugin marketplace update ddehart-plugins
 /plugin update dev-workflow@ddehart-plugins
 /plugin update meta-claude@ddehart-plugins
 /plugin update pm-workflow@ddehart-plugins

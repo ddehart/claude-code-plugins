@@ -52,8 +52,31 @@ skill at all. A missing file is not an error — it means every delta targeting 
 **out of scope** for this project. Note which file is missing and carry it to the report (step 7);
 those deltas are neither applied nor pending, so nothing else will surface them.
 
-Read the delta log at `${CLAUDE_PLUGIN_ROOT}/references/deltas.md`. If it is missing or empty,
-report that and stop.
+### Check that the delta log is current
+
+The log this skill reads shipped inside the installed plugin. An install that is behind has a short log
+and finds nothing pending, however many fixes were published since. So before reading it, compare the
+installed version with the published one:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/check-version.sh"
+```
+
+It takes no arguments, changes nothing, and prints one line. Keep its result as this run's **log
+status**, which the report (step 7) always carries:
+
+- **Exit 0, current** — the log lists everything published.
+- **Exit 1, behind** — fixes may exist that this log doesn't list. Tell the user now, before proposing
+  any delta, with both version numbers and the update steps in step 7, so they can stop and update first.
+  Unless they do, carry on with the log you have: its deltas are real, the list may just be short.
+- **Exit 2, or the check didn't run at all** (blocked, denied, missing) — whether the log is current is
+  unknown. Carry on, but never treat it as current, and don't work the published version out some other
+  way: the local marketplace copy in particular can be as old as the install.
+
+### Read the delta log
+
+Read `${CLAUDE_PLUGIN_ROOT}/references/deltas.md`. If it is missing or empty, report that (step 7) and
+stop.
 
 ## 2. Establish applied-patch state
 
@@ -115,14 +138,15 @@ for this project, not pending. Track them for the report; they are neither appli
 must not silently vanish.
 
 **If an argument named a specific delta id**, resolve it against the **whole log**, not the pending
-set, and report which of three cases it hit:
+set. The second and third cases below apply nothing: go straight to the report (step 7).
 
 - **Found and pending** → apply only that one.
-- **Found but already in `applied:`** → say so and stop. Nothing to do; do not re-apply.
-- **Not in the log at all** → say *"no delta with that id exists"* and stop. **Never fall through to
+- **Found but already in `applied:`** → report that. Nothing to do; do not re-apply.
+- **Not in the log at all** → report that *no delta with that id exists*. **Never fall through to
   "nothing pending" and report a clean run** — a typo'd or newer-than-this-plugin id would then look
   like a patch that was considered and found unnecessary, when it was never found at all. Name the
-  id you looked for, and suggest the plugin may need updating if the id came from a newer version.
+  id you looked for. If the log is behind or unchecked, the likely reason is that the id is newer than
+  this install.
 
 **With no argument**, take every pending delta, in log order.
 
@@ -134,8 +158,8 @@ already satisfied; if the successor is skipped or fails, both stay pending. Foll
 (a superseded successor hands its predecessors to its own successor). If an argument names a superseded
 id, say which delta replaces it and apply that one instead.
 
-If nothing is pending, say so and stop. That is a clean, common outcome — but state it as "no
-pending deltas," and still report anything out of scope.
+If nothing is pending, skip to the report (step 7). When the log is current that is a clean, common
+outcome.
 
 ## 4. Apply each delta
 
@@ -263,7 +287,30 @@ or to the human's own hand.
 
 ## 7. Report
 
-State, plainly:
+Every run that got past the config check in step 1 reports here, including one that applied nothing.
+
+**Open with the result and the log status (step 1) in the same sentence.** "No pending deltas" on its
+own is a claim about everything published, and only a current log supports it. Otherwise:
+
+- Behind: *"No pending deltas in the installed log (0.9.1), but 0.10.2 is published, so this log may be
+  missing fixes."* Then give the update steps below.
+- Unknown: *"No pending deltas in the installed log (0.10.2). I couldn't check for a newer version
+  (the request failed), so this log may be out of date."*
+
+The update steps are for the user to run, from this project's directory. Both commands are needed:
+without the first, the second can report an old version as the latest. (A marketplace added under
+another name uses that name.)
+
+```bash
+claude plugin marketplace update ddehart-plugins
+claude plugin update knowledge-commons@ddehart-plugins
+```
+
+Then restart Claude Code and run `/graph-patch` again; until the restart the session keeps reading the
+old log. To keep this from recurring, the user can turn on auto-update for the marketplace, in the
+Marketplaces tab of `/plugin`.
+
+Then state, plainly, whichever of these apply:
 
 - Which deltas **applied**, per file.
 - Which were **already satisfied** (stamped, no edit made).
@@ -314,5 +361,8 @@ with the human — say so in the report so they know the commit is sitting local
   per-delta approval. Batch approval hides exactly what needs judgment.
 - **Never stamp a delta that didn't verify.** Skipped, missing-anchor, ambiguous-anchor, and
   failed-post-condition deltas all stay unstamped and stay pending.
+- **Never report "nothing pending" without the log status.**
+- **Never update the plugin**, or refresh its marketplace, even if asked to apply everything. Which
+  version a project runs is the user's to change.
 - **Never relocate a missing anchor.** Skip and report; do not find it a new home.
 - **Never blanket-stage, and never push.**

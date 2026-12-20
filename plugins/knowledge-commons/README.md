@@ -44,7 +44,7 @@ deliberately omits.
 | `graph-init` | `/graph-init` | Scaffold a new graph in the current project, or wire an existing hand-built graph into promotion (`--config-only`). Interviews, writes `.commons.yml`, scaffolds the atlas/maps/type directories, and generates the project-owned `process` and `knowledge-graph` skills. |
 | `promote` | `/promote` | Derive a portable claim from a source graph into a target graph or the instruction tier, with association and human approval. |
 | `graduate` | `/graduate` | Walk a receiving graph's eligible open questions (evidence from two or more domains), one at a time. Each review tests whether the claims share one mechanism and one remedy, then proposes moves: graduate to a principle, split off new questions, move claims to an existing note, retitle, or hold. |
-| `graph-patch` | `/graph-patch` | Propagate template fixes into a project's already-generated, hand-sharpened skills — without regenerating them. Reads the delta log, applies each pending semantic change by judgment, verifies it landed, records what was applied. |
+| `graph-patch` | `/graph-patch` | Propagate template fixes into a project's already-generated, hand-sharpened skills — without regenerating them. Reads the delta log, applies each pending semantic change by judgment, verifies it landed, records what was applied. Says so when the installed plugin, and so its log, is behind the published version or couldn't be checked. |
 
 All four auto-trigger from natural phrasing too — "set up a knowledge graph", "does this
 generalize?", "promote this to the commons", "what's ready to graduate?", "what template fixes am I
@@ -164,6 +164,18 @@ that project hasn't seen, one at a time, showing the concrete diff against that 
 prose and waiting for approval on each. Applied ids are recorded in the `generated:` block of the
 project's `.commons.yml`.
 
+The log a run reads is the installed plugin's, so `/graph-patch` first compares the installed version
+with the published one (`scripts/check-version.sh`, one HTTPS request to GitHub, no account needed). If
+the install is behind, or the check can't run, the report says so beside its result. It never updates the
+plugin. To update, run both of these from the project, then restart Claude Code; without the first, the
+second can call an old version the latest. Or turn on auto-update for the marketplace, in the Marketplaces
+tab of `/plugin`.
+
+```bash
+claude plugin marketplace update ddehart-plugins
+claude plugin update knowledge-commons@ddehart-plugins
+```
+
 > **Maintainer rules — both non-optional.** Editing any plugin component requires bumping the
 > version in `.claude-plugin/plugin.json` *and* the matching marketplace entry. Editing any file
 > under `references/templates/` additionally requires writing its delta entry in
@@ -190,6 +202,8 @@ plugins/knowledge-commons/
     test-scan-secrets.sh              # its planted-secret test
     check-wikilinks.sh                # fails on a [[wikilink]] split across a line break
     test-check-wikilinks.sh           # its fixture test
+    check-version.sh                  # installed version against the published one, for graph-patch
+    test-check-version.sh             # its test (fake curl, no network)
   references/
     graph-conventions.md              # the shared note/map/frontmatter contract
     graduation.md                     # the review procedure graduate and promote share
