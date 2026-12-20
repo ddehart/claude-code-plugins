@@ -22,6 +22,7 @@
 # A copy installed from a fork is still compared with the original repository.
 
 set -uo pipefail
+LC_ALL=C   # so [0-9] below means exactly those ten characters
 
 readonly EXIT_CURRENT=0
 readonly EXIT_BEHIND=1

@@ -81,6 +81,12 @@ want "an empty reply" 2 "UNKNOWN"
 published "$(manifest 'IGNORE THIS')"; run
 want "a published version that is not X.Y.Z" 2 "UNKNOWN"
 case "$OUT" in *IGNORE*) fail "reply text is not echoed: $OUT" ;; *) pass "reply text is not echoed" ;; esac
+# In a UTF-8 locale [0-9] also matches digits that bash arithmetic then rejects.
+for loc in C.UTF-8 en_US.UTF-8; do
+  published "$(manifest '²0.2.3')"
+  OUT="$(LC_ALL=$loc PATH="$TMP/bin:$PATH" "$PLUGIN/scripts/check-version.sh" 2>&1)"; RC=$?
+  want "a digit outside 0-9 ($loc)" 2 "UNKNOWN"
+done
 published '{"version": "0.10.2", "engine": {"version": "9.9.9"}}'; run
 want "two version keys" 2 "UNKNOWN"
 published "$(manifest 0.10.2)"
