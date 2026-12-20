@@ -16,7 +16,8 @@
 > **types** for `.commons.yml`'s `entity:` list. Deltas `step4-entity-signal-class` and
 > `step5-entity-recommend` were removed and replaced by `step10-entity-type-gap` in v0.5.0 (PR #70). The
 > superseded note under "Initial batch" carries the detail. D1–D22 are otherwise as-built; D23 and D24
-> were added after shipping (2026-11-08, plugin 0.8.0), under "Amended after shipping."
+> were added after shipping (2026-11-08, plugin 0.8.0), and D25 (2026-12-20, plugin 0.11.0), under
+> "Amended after shipping."
 
 ## Problem
 
@@ -278,6 +279,26 @@ standing. An earlier draft had the patcher apply the old delta as the successor 
 the patcher merge two instructions and derive a post-condition at runtime, where an authored test is
 the whole point of D14. First used by `step10-entity-type-gap-direct-edit`, which corrects the route
 named in point (d) of `step10-entity-type-gap`.
+
+**D25. A run states whether its log is current, beside its result** (2026-12-20, plugin 0.11.0).
+`/graph-patch` runs `scripts/check-version.sh`, which compares the `plugin.json` it was loaded with against
+the one on the public repository's default branch. Behind: the report gives both versions and the update
+commands. Couldn't check: the report says the log may be out of date. Either way the run continues with
+the log it has, and it never updates the plugin. *Rationale:* a run on installed 0.9.1 found all 16 of
+its deltas applied while published 0.10.2 carried two more, and reported nothing wrong. "Nothing pending"
+from an old log is the silent gap this mechanism exists to end, with a clean bill of health on top.
+
+- *Source of the published version.* A plain HTTPS GET needs no account, `gh`, or git, so it works for
+  any user. The local marketplace clone was rejected: with the clone left at 0.9.1, `claude plugin update`
+  said "already at the latest version (0.9.1)" while 0.10.2 was published (tested 2026-12-20). That is
+  also why the report gives two commands, the catalog refresh first.
+- *Version, not delta ids.* An install can be behind with no new deltas, and the report then warns for
+  nothing. Comparing ids would mean reading a downloaded log into the session, for a warning whose
+  remedy is the same update.
+- *The script decides, not the model.* `0.9.1` and `0.10.2` sort the wrong way as text, and an offline
+  check must not read as a pass. Both are tested cases.
+- *The template.* Its report step said `/graph-patch` "always reads the current log". It now says what
+  the skill does, with `report-patch-check-log-status` superseding `step10-pending-patches` (D24).
 
 ### Keeping the log honest
 

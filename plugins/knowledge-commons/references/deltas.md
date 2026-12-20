@@ -143,6 +143,8 @@ Entries are append-only and ordered by version.
     screen runs, and require saying so explicitly whenever the copy did not reach the remote's
     tip — including when a fetch succeeds but the fast-forward is refused?
 
+# Superseded (0.11.0) by report-patch-check-log-status: /graph-patch reads the installed log, which is
+# not always the current one. Kept unchanged because graphs have this id stamped.
 - id: step10-pending-patches
   file: process
   anchor: "## 10. Report"
@@ -740,6 +742,52 @@ Entries are append-only and ordered by version.
     check that only the capture workflow runs while another workflow in the section writes notes
     unchecked, and a filesystem path to the script in place of the skill name. In the plugin's own
     source repository, running the script by its repo-relative source path passes.
+
+- id: report-patch-check-log-status
+  file: process
+  anchor: "## 12. Report"
+  version: 0.11.0
+  supersedes: step10-pending-patches
+  instruction: >
+    Have the run report suggest the plugin's /graph-patch skill as the way to find out whether template
+    fixes are pending for this skill. This is the end state step10-pending-patches described with one
+    claim corrected, so a graph that applied that delta needs only the claim changed. (a) The generated
+    skill must not read the delta log itself and must not assert that patches are pending: it has no
+    path to the plugin. (b) Describe /graph-patch as reading the log of the installed plugin and
+    checking whether that install is the published version. Remove any statement, in the section's prose
+    or in its sample suggestion line, that /graph-patch always reads the current or latest log, or that
+    its answer is authoritative without that check. A section that only says to suggest /graph-patch and
+    let it answer, with no such statement, needs no change on this point. (c) Suggest, never auto-run:
+    /graph-patch edits hand-written prose under per-delta approval. (d) Gate the suggestion on a stated
+    cadence: every run while this project's .commons.yml has no generated: block; about monthly once a
+    block exists; and whenever the cadence cannot be determined. Make the monthly arm durable, with a
+    literal, fixed marker string written into the changelog entry this step already writes, and a scan
+    of both the live changelog and the most recent monthly archive for it. A graph that already keeps
+    that record another way keeps its own mechanism: never change an existing graph's marker form, since
+    its recorded markers would stop matching. Leave the wrapped-link check, the summary's own
+    instructions, and the entity-type recommendation as written.
+  rationale: >
+    The old wording told graphs that /graph-patch "always reads the current log". It reads the log that
+    shipped in the installed plugin, and an install moves only when someone updates it. On 2026-12-20 a
+    run in devbox on installed 0.9.1 found all 16 of its deltas applied while published 0.10.2 carried
+    two more; a manual comparison with GitHub caught it and nothing in the skill would have. From 0.11.0
+    /graph-patch compares its install with the published version and says when it is behind or could not
+    check, which is what this line may now promise. The claim matters here because this line is what a
+    reader has in mind when the answer comes back: told the log is always current, they read "nothing
+    pending" as final. Points (a), (c) and (d) are step10-pending-patches', unchanged, and are restated so
+    this entry is complete on its own and the superseded one, which would propose the wrong claim, never
+    needs applying.
+  satisfied-test: >
+    Does the section direct the report to surface possible template patches by suggesting the plugin's
+    /graph-patch skill, without reading the delta log or any other plugin-side file itself, without
+    claiming to know whether patches are pending, and without auto-running it? Does it state a cadence
+    under which the suggestion is sometimes withheld, and, where a periodic arm suppresses it because it
+    was raised before, does it name a fixed record to write and look for that survives the changelog's
+    monthly rotation (a marker looked for in the archive as well as the live changelog, or a graph's own
+    log)? The section FAILS if it says, as a current instruction or in its sample suggestion line, that
+    /graph-patch reads the current, latest, or up-to-date delta log, or that its answer is authoritative,
+    unless the same passage says that /graph-patch checks whether the install is out of date. A section
+    that names /graph-patch and makes no claim about how current its log is passes.
 ```
 
 ## A numbering divergence the 0.6.0 entries introduce
