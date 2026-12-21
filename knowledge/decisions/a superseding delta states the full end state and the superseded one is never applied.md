@@ -26,6 +26,11 @@ only in a YAML comment the patcher had no rule to read.
 The cost of a complete successor surfaced at once: restating the old delta's points for completeness
 tightened one of them. See [[the successor delta's restated cadence test required a bracket the original never did]].
 
+Second use, 2026-12-20 (v0.11.0): `report-patch-check-no-log-claim` supersedes `step10-pending-patches` to
+remove one claim, restating the old delta's three unchanged points so the entry is complete on its own; the
+old entry stays in the log, unedited, with a comment naming its successor. See
+[[a generated skill names the plugin skill to run and says nothing about how it works]].
+
 *Decided 2026-11-08 (spec D24). Shipped in knowledge-commons v0.8.0.*
 
 ## related

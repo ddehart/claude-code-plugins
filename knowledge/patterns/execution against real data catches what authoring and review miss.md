@@ -13,7 +13,7 @@ incapable of failing; verify a guard by feeding it a planted failure it must cat
 "guard-reports-success-it-never-earned" defect recurred four times inside a single run and was escaped
 only by testing against a known-bad input.
 
-*Four witnesses (2026-07-15, 2026-07-28, 2026-11-06 → 11-08, 2026-11-08 → 11-11). Open.*
+*Five witnesses (2026-07-15, 2026-07-28, 2026-11-06 → 11-08, 2026-11-08 → 11-11, 2026-12-20). Open.*
 
 ## evidence
 - [[a real transcript surfaced three defects a design review had missed]]
@@ -28,6 +28,8 @@ only by testing against a known-bad input.
 - [[the successor delta's restated cadence test required a bracket the original never did]]
 - [[drafting all thirteen graphs before applying any left the defective delta unstamped and fixable in place]]
 - [[a repaired pre-commit guard blocked the next run, and the workaround was another channel around it]]
+- [[claude plugin update called a stale install the latest version until the catalog was refreshed]]
+- [[the security review, not the code review or the author's mutations, found the locale bug that read a malformed version as current]]
 
 ## related
 - [[added complexity generates its own defect supply]]

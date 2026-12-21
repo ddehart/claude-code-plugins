@@ -18,5 +18,6 @@ project-owned prose where they belong.
 - [[the instantiator faithfully reproduced a bare-heading example from its own conventions doc]]
 
 ## related
+- [[a generated skill names the plugin skill to run and says nothing about how it works]] — the cost side of target ownership: a fact about the plugin written into the prose stays there when the plugin changes
 - [[knowledge-commons ships at the weight of the system it generalizes]]
 - [[graph-init skill]]

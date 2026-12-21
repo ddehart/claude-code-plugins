@@ -19,3 +19,4 @@ and whole-file replacement is its first prohibition.
 - **2026-07-22** — first real run, against this graph. Bootstrapped at 0.1.8, six deltas applied and
   verified, stamped to 0.5.0.
 - 2026-11-08 — 0.8.0: `process` anchors match on title, ignoring the stage number, and a delta may name an earlier one it `supersedes`; first two fleet runs across 13 graphs, see [[a fleet patch run drafts every graph before applying any, under one batched approval]].
+- 2026-12-20 — 0.11.0: runs `scripts/check-version.sh` before reading its log and reports whether that log is current beside every result; every early stop routes through the report step. See [[graph-patch reports whether its log is current, comparing plugin versions rather than delta ids]].

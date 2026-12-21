@@ -14,6 +14,7 @@ evidence and carries a one-clause "so what"; none reaches a verdict. Entries are
 - [[a checker changed after seeing results needs each change stated with its reason]] — a revision that fixes the checker and one that moves the line look the same; only a per-change account tells them apart.
 - [[a claim restated into several artifacts starts reading as corroborated]] — copies are shaped like independent observations, so mentions get counted as witnesses; the terminus is a copy that has become an instruction.
 - [[a fail-safe argument holds only if a miss happens once]] — the safe direction is safe only when something closes the miss; trace it through the next cycle.
+- [[a generated copy that describes its generator goes stale when the generator changes]] — a fact the generator writes about itself into copies it no longer controls goes false at its next change; name the skill and let it answer, or resolve at use time.
 - [[a generator reproduces its template's flaws]] — generated output is wrong because its template is; fix the root cause upstream, not just the instance.
 - [[a list of negating phrasings cannot be complete, so allow what may follow]] — an unlisted denial is accepted as the thing it denies; an unlisted allowance is rejected, visibly.
 - [[a plausible story arrests the investigation before the mechanism is found]] — a fitting explanation stops the search as effectively as a fitting answer would.

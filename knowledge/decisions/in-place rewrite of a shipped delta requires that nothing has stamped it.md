@@ -30,6 +30,7 @@ the correction to *that* one had to be a new delta.
 
 ## evidence
 - [[drafting all thirteen graphs before applying any left the defective delta unstamped and fixable in place]]
+- [[the first fix corrected the template's claim about graph-patch and the cleanup review removed it]] (2026-12-20) — the unreleased successor delta was reworded and renamed twice on its PR branch before merge; nothing could have stamped it
 
 ## related
 - [[entity recommendation belongs at the type layer, not the instance layer]]

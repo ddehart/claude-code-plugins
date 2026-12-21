@@ -16,11 +16,13 @@ The general form is wider than maps: any absent record that a later check treats
 A source note with no transcript pointer is the same defect — it is what let this graph conclude a file was
 lost, because there was nothing recorded to check against.
 
-*Two witnesses (2026-07-28, 2026-08-01). Open.*
+*Three witnesses (2026-07-28, 2026-08-01, 2026-12-20). Open.*
 
 ## evidence
 - [[a claims map missing three entries disabled the screen that reads it]]
 - [[a source note that recorded no pointer let the graph believe a file was gone]]
+- [[a graph-patch run on an old install found every delta applied while two more were published]]
+- [[claude plugin update called a stale install the latest version until the catalog was refreshed]]
 
 ## related
 - [[a plausible story arrests the investigation before the mechanism is found]]

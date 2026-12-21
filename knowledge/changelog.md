@@ -378,3 +378,51 @@ approved each review as proposed:
 Both new principles are not yet steering. The third promotion joined the principle on guards written from
 lists.
 
+
+## 2026-12-20 — /process over session 4b9c9c9b: graph-patch says when its log is out of date
+
+Processed by a session the source session started, after the source had archived itself; the export covers
+the whole session. All four signal classes reported, by a reader each. Derek approved the plan in one pass.
+
+Gate: the credential scan was clean. Derek ruled on the read-through's hits: redact the output of a
+session-list call that named about 40 unrelated private sessions, and two private tool names. Nothing was
+withheld.
+
+Created: reference [[claude plugin update trusts the local marketplace copy]]; decisions
+[[graph-patch reports whether its log is current, comparing plugin versions rather than delta ids]] (spec
+D25) and [[a generated skill names the plugin skill to run and says nothing about how it works]]; pattern
+[[a generated copy that describes its generator goes stale when the generator changes]], whose two
+witnesses include two existing observations from session df62349c; 9 observations.
+
+Updated: [[a superseding delta states the full end state and the superseded one is never applied]] (its
+second use), [[in-place rewrite of a shipped delta requires that nothing has stamped it]], and
+[[the knowledge-commons plugin generates project-owned prose, not a runtime engine]]. Evidence on
+[[an index omission silently disables the check that reads it]], [[justifying prose drifts from the thing it justifies]],
+[[execution against real data catches what authoring and review miss]],
+[[ambiguous prose in an LLM-executed skill is a correctness bug]],
+[[break the self-review chain with a different agent]], [[a check inherits the frame of whoever briefed it]]
+and [[a claim restated into several artifacts starts reading as corroborated]]. Log lines on the
+graph-patch, knowledge-commons and generated process skill entities.
+
+Synthesis: none. The processing session was not present, and
+[[processing a live session is not delegable to a subagent]] puts the reflection with the session that did
+the work.
+
+Learned: `claude plugin update` judges "latest" from the local catalog clone and updates one scope per run;
+the plugin's own staleness check can't reach installs older than itself, so devbox's marketplace auto-update
+was turned on the same day.
+
+Sinks: 2 Todoist tasks in claude code marketplace (whether the update steps should mention scope; two
+unaddressed code-review nits on `check-version.sh`).
+
+Promotions: 4 candidates approved; see the entry below for where they landed.
+
+Pre-existing, not touched: `check-wikilinks.sh` reports one wikilink split across a line break, in the
+session f64160a1 source note.
+
+[patch-check-suggested] — last raised 2026-11-08. Run `/graph-patch` to see whether template fixes are
+pending for this graph's skills.
+
+[entity-type-gap: plugin scripts] — the graph keeps naming plugin scripts as things a reader looks up:
+`check-version.sh`, `scan-secrets.sh`, `check-wikilinks.sh`, session-chronicle's `deep-review-status.py`,
+session-export's `export-session.py`. Neither `plugin` nor `skill` covers them. Recommended, not done.

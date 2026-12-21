@@ -1,0 +1,2228 @@
+
+ * ▐▛███▜▌ *   Claude Code v2.1.353
+* ▝▜█████▛▘ *  Opus 5.5 · Claude API
+ *  ▘▘ ▝▝  *   ~/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+> <system-reminder>
+You are operating in a git worktree.
+Worktree path: /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+Worktree name: eloquent-satoshi-668601
+</system-reminder>
+
+Background (from the session that started this one):
+knowledge-commons is Derek's own plugin. Its `/graph-patch` skill carries template fixes into project-owned skills that the plugin generated, using a delta log shipped inside the plugin. Installed copies update only when someone runs `claude plugin update`, so the log a run reads can be older than the published one. Found while running `/graph-patch` in devbox on 2026-12-20; devbox itself is now updated and patched, so nothing is needed there. Derek asked for this fix to run in this repo.
+
+Task:
+Fix `plugins/knowledge-commons/skills/graph-patch/SKILL.md` in this repo so a run can't report "nothing pending" from an out-of-date install without saying so. Follow this repo's CLAUDE.md for conventions, versioning and tests.
+
+The gap: step 1 reads the delta log from the installed plugin only. On 2026-12-20 a run in `~/devbox` used installed version 0.9.1 and found all 16 deltas applied, while published 0.10.2 carried two more (`report-wrapped-link-check`, `kg-wrapped-link-check`). A manual comparison with GitHub caught it; nothing in the skill would have.
+
+What done looks like:
+- After locating the log, the skill compares the installed version with the latest published one, using something its `allowed-tools` can run. Check what is allowed, and prefer a mechanism that works for any user of the plugin, not only Derek.
+- When the install is behind, the report says so next to the result and tells the user to update and rerun. The skill never updates the plugin itself.
+- When the check can't run (offline, no access), the report says the log may be out of date rather than reading as clean.
+- The generated `process` template's report step says `/graph-patch` "reads the current log and answers authoritatively". Make that true or reword it, with a delta for existing graphs if the template changes.
+
+Show both the behind case and the can't-check case working before you call it done. Open a PR and don't merge it; ask Derek. He usually wants `/code-review`, `/simplify` and `/security-review` run before a merge, so offer that.
+
+⏺ Mcp  Ccd Turn  Update Plan(scope: first_task
+      items: [
+  {
+    "content": "Read graph-patch, templates, delta log, scripts",
+    "status": "in_progress"
+  },
+  {
+    "content": "Choose the version-check mechanism",
+    "status": "pending"
+  },
+  {
+    "content": "Write the check and its tests",
+    "status": "pending"
+  },
+  {
+    "content": "Update skill, template, delta, versions, README",
+    "status": "pending"
+  },
+  {
+    "content": "Demonstrate behind and can't-check cases",
+    "status": "pending"
+  },
+  {
+    "content": "Commit and open PR",
+    "status": "pending"
+  }
+])
+  ⎿  
+Plan shown (6 steps).
+
+⏺ Bash(cd plugins/knowledge-commons && git ls-files . && cat skills/graph-patch/SKILL.md && cat .claude-plugin/plugin.json && grep -n "graph-patch" -r . ../../README.md ../../.claude-plugin | grep -v "^./skills/graph-patch/SKILL.md" | cut -c1-300)
+  ⎿  
+⏺ Bash(cat ~/.claude/plugins/known_marketplaces.json | head -60; python3 - <<'E'
+import json,os
+d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json')))
+print(json.dumps({k:v for k,v in d['plugins'].items() if 'commons' in k},indent=1))
+E
+ls ~/.claude/plugins ~/.claude/plugins/cache/*/knowledge-commons; gh repo view ddehart/claude-code-plugins --json visibility; ls docs docs/chronicle | tail -30; claude plugin --help)
+  ⎿  
+  (397 lines)
+
+  (590 lines)
+
+⏺ Bash(sed -n 1,110p references/deltas.md; echo ------; sed -n 130,195p references/deltas.md; echo -----; sed -n 640,1000p references/deltas.md)
+  ⎿  
+⏺ Bash(sed -n 385,470p references/templates/process.md; echo; echo -----; cat skills/check-wikilinks/SKILL.md skills/scan-secrets/SKILL.md; cat scripts/check-wikilinks.sh; sed -n 1,60p scripts/test-check-wikilinks.sh; echo ----; cat README.md; cat ../../.claude-plugin/marketplace.json)
+  ⎿  
+⏺ Bash(cd /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601; sed -n 255,350p plugins/knowledge-commons/skills/graph-init/SKILL.md; git show --stat HEAD~1 HEAD~2 HEAD~3 | head -80; git ls-files | grep -v '^plugins/\(meta\|dev\|pm\)' | head -60; claude plugin list --help; claude plugin marketplace --help; claude plugin update --help; grep -rn "graph-patch\|knowledge-commons" .claude/skills knowledge 2>/dev/null | grep -i "patch\|stale\|cache" | cut -c1-250 | head -20)
+  ⎿  
+  (326 lines)
+
+  (32 lines)
+
+  (307 lines)
+
+⏺ Bash(cat .claude/rules/template-deltas.md; F=/home/derek/.claude/projects/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tool-results/bhl2y9zml.txt; sed -n 30,260p $F)
+  ⎿  
+⏺ Bash(F=/home/derek/.claude/projects/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tool-results/bhl2y9zml.txt; sed -n '260,620p' $F; sed -n 350,400p .claude/skills/process/SKILL.md; cat .commons.yml)
+  ⎿  
+⏺ Bash(claude plugin list --json --available | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+print(d.keys() if isinstance(d,dict) else len(d))
+for k,v in d.items():
+  print(k,len(v),[x for x in v if 'commons' in json.dumps(x)][:2])"
+git -C ~/.claude/plugins/marketplaces/ddehart-plugins log -1 --format='%h %cd'; git -C ~/.claude/plugins/marketplaces/ddehart-plugins remote -v
+curl -sS -m 10 https://raw.githubusercontent.com/ddehart/claude-code-plugins/HEAD/plugins/knowledge-commons/.claude-plugin/plugin.json | grep version
+sed -n 1,60p docs/specs/knowledge-commons-patch-mechanism.md; grep -n "^| *D[0-9]\|^### D\|^\*\*D2" docs/specs/knowledge-commons-patch-mechanism.md | cut -c1-200)
+  ⎿  
+  (291 lines)
+
+  (467 lines)
+
+  (74 lines)
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 2 of 6 is in progress.
+
+⏺ Bash(sed -n 190,200p plugins/knowledge-commons/references/deltas.md; sed -n 462,540p plugins/knowledge-commons/references/deltas.md; sed -n 236,330p docs/specs/knowledge-commons-patch-mechanism.md; F=plugins/knowledge-commons/README.md; sed -n 145,235p $F; grep -n knowledge-commons -A6 .claude-plugin/marketplace.json; sed -n 55,90p README.md; grep -n "0\.10\.\|0\.9\.1" -r README.md CLAUDE.md docs/specs plugins/knowledge-commons | cut -c1-160)
+  ⎿  
+⏺ Bash(S=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad
+export CLAUDE_CONFIG_DIR=$S/cfg; mkdir -p $S/cfg $S/proj; cd $S/proj
+claude plugin marketplace add ddehart/claude-code-plugins 2>&1 | tail -3
+M=$(ls -d $S/cfg/plugins/marketplaces/*); echo $M
+git -C $M log --oneline | head -3; git -C $M rev-parse --is-shallow-repository
+# simulate an old catalog: roll the clone back to 0.9.1 and install from it
+git -C $M fetch -q --unshallow 2>&1|tail -1; git -C $M reset -q --hard 3a6e2ae
+claude plugin install knowledge-commons@ddehart-plugins -s project 2>&1 | tail -2
+ls $S/cfg/plugins/cache/ddehart-plugins/knowledge-commons; git -C $M log --oneline -1
+echo == update, no marketplace refresh; claude plugin update knowledge-commons@ddehart-plugins; echo rc=$?
+git -C $M log --oneline -1; ls $S/cfg/plugins/cache/ddehart-plugins/knowledge-commons
+claude plugin update knowledge-commons@ddehart-plugins -s project; echo rc=$?)
+  ⎿  
+  (313 lines)
+
+  The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). To tell you how to proceed, the user said:
+  please simplify or separate so that the auto mode classifier doesn't block this
+
+⏺ Bash(git clone -q . /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/market)
+  ⎿  
+⏺ Bash(mkdir -p /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/cfg /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj)
+  ⎿  
+  (Bash completed with no output)
+
+  (Bash completed with no output)
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/market && git checkout -q -b main-old 3a6e2ae && git log --oneline -1 && grep '"version"' plugins/knowledge-commons/.claude-plugin/plugin.json)
+  ⎿  
+  3a6e2ae docs(knowledge): record the promotions and two graduations from session df62349c
+    "version": "0.9.1",
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad && CLAUDE_CONFIG_DIR=$PWD/cfg claude plugin marketplace add "file://$PWD/market/.git" && cat cfg/plugins/known_marketplaces.json)
+  ⎿  
+  Exit code 1
+  ✘ Invalid marketplace source format. Try: owner/repo, https://..., or ./path
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad && CLAUDE_CONFIG_DIR=$PWD/cfg claude plugin marketplace add ddehart/claude-code-plugins && git -C cfg/plugins/marketplaces/ddehart-plugins log --oneline -3)
+  ⎿  
+  Adding marketplace…SSH not configured, cloning via HTTPS: https://github.com/ddehart/claude-code-plugins.git
+Refreshing marketplace cache (timeout: 120s)…
+Cloning repository (timeout: 120s): https://github.com/ddehart/claude-code-plugins.git
+Clone complete, validating marketplace…
+Cleaning up old marketplace cache…
+✔ Successfully added marketplace: ddehart-plugins (declared in user settings)
+5db4e63 chore(knowledge-commons): keep the fuzz comparison used to review the credential scan (#87)
+Shell...
+
+⏺ Now I'll make that catalog copy stale by moving it to the 0.9.1 commit.
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/cfg/plugins/marketplaces/ddehart-plugins && git fetch -q --depth 1 origin 3a6e2ae7d373e71c84746d910cd82f256fea5260 && git branch -f main-old FETCH_HEAD && git branch -a && git symbolic-ref HEAD)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/cfg/plugins/marketplaces/ddehart-plugins && git checkout -q -B main FETCH_HEAD && git log --oneline -1)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj && CLAUDE_CONFIG_DIR=$PWD/../cfg claude plugin install knowledge-commons@ddehart-plugins --scope project; ls ../cfg/plugins/cache/ddehart-plugins/knowledge-commons)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj && CLAUDE_CONFIG_DIR=$PWD/../cfg claude plugin update knowledge-commons@ddehart-plugins; echo "exit $?"; ls ../cfg/plugins/cache/ddehart-plugins/knowledge-commons; git -C ../cfg/plugins/marketplaces/ddehart-plugins log --oneline -1)
+  ⎿  
+  * main
+    main-old
+    remotes/origin/HEAD -> origin/main
+    remotes/origin/main
+  refs/heads/main
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+  3a6e2ae docs(knowledge): record the promotions and two graduations from session df62349c
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+  Installing plugin "knowledge-commons@ddehart-plugins"...✔ Successfully installed plugin: knowledge-commons@ddehart-plugins (scope: project)
+  0.9.1
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+  Checking for updates for plugin "knowledge-commons@ddehart-plugins"…
+  ✔ knowledge-commons is already at the latest version (0.9.1).
+  exit 0
+  0.9.1
+  3a6e2ae docs(knowledge): record the promotions and two graduations from session df62349c
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj && CLAUDE_CONFIG_DIR=$PWD/../cfg claude plugin marketplace update ddehart-plugins; echo "exit $?")
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj && CLAUDE_CONFIG_DIR=$PWD/../cfg claude plugin update knowledge-commons@ddehart-plugins; echo "exit $?"; ls ../cfg/plugins/cache/ddehart-plugins/knowledge-commons)
+  ⎿  
+  Updating marketplace: ddehart-plugins...Refreshing marketplace cache (timeout: 120s)…
+  Cloning repository (timeout: 120s): https://github.com/ddehart/claude-code-plugins.git
+  Replacing the existing marketplace clone…
+  Clone complete, validating marketplace…
+  ✔ Successfully updated marketplace: ddehart-plugins
+  exit 0
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+  Checking for updates for plugin "knowledge-commons@ddehart-plugins"…
+  ✔ Plugin "knowledge-commons" updated from 0.9.1 to 0.10.2 for scope project (/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj). Restart to apply changes.
+  exit 0
+  0.10.2
+  0.9.1
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 3 of 6 is in progress.
+
+⏺ Bash(cat > plugins/knowledge-commons/scripts/check-version.sh <<'EOF'
+#!/usr/bin/env bash
+#
+# check-version.sh — is this install of knowledge-commons the latest published one?
+# /graph-patch reads a delta log that ships inside the plugin, so an out-of-date install
+# answers "nothing pending" about fixes it has never heard of.
+#
+# Usage:  check-version.sh        (no arguments)
+#
+# Read-only: it updates nothing. One line on stdout says what was found.
+#
+# Exit codes: 0 this install is the published version, or newer (a development copy);
+# 1 this install is behind; 2 the check could not run (offline, no curl, an unreadable
+# version on either side). 2 is not a pass: the install may be out of date.
+#
+# Installed: the plugin.json beside this script, i.e. the copy this session loaded. That
+# is the copy whose log gets read, even when a newer one was installed mid-session.
+#
+# Published: plugin.json on the public repository's default branch, over HTTPS, no
+# account needed. Not the marketplace clone under ~/.claude: that is refreshed only on
+# demand, and a stale one calls a stale install "already at the latest version". GitHub
+# caches this file for about five minutes, so a release younger than that can be missed.
+# A copy installed from a fork is still compared with the original repository.
+
+set -uo pipefail
+
+readonly EXIT_CURRENT=0
+readonly EXIT_BEHIND=1
+readonly EXIT_UNKNOWN=2
+
+readonly REPO="ddehart/claude-code-plugins"
+readonly PUBLISHED_URL="https://raw.githubusercontent.com/$REPO/HEAD/plugins/knowledge-commons/.claude-plugin/plugin.json"
+
+INSTALLED=""
+
+unknown() {
+  printf 'check-version: UNKNOWN — installed %s, published version not determined: %s. This install may be out of date.\n' \
+    "${INSTALLED:-version unreadable}" "$1"
+  exit "$EXIT_UNKNOWN"
+}
+
+# Sets VERSION from the text of a plugin.json. Fails unless the text holds exactly one
+# "version" key with a plain X.Y.Z value: anything else (an error page, a manifest whose
+# shape changed) is not something to compare. The offending text is never printed, since
+# on the published side it came off the network.
+VERSION=""
+read_version() {
+  local re='"version"[[:space:]]*:[[:space:]]*"([^"]*)"' text="$1" v
+  [[ "$text" =~ $re ]] || return 1
+  v="${BASH_REMATCH[1]}"
+  text="${text#*"${BASH_REMATCH[0]}"}"
+  [[ "$text" =~ $re ]] && return 1
+  [[ "$v" =~ ^[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}$ ]] || return 1
+  VERSION="$v"
+}
+
+# True when version $1 is lower than $2. By number, not as text: 0.9.1 is below 0.10.2.
+lower() {
+  local IFS=. i
+  local -a a b
+  read -r -a a <<< "$1"
+  read -r -a b <<< "$2"
+  for i in 0 1 2; do
+    if (( 10#${a[i]} < 10#${b[i]} )); then return 0; fi
+    if (( 10#${a[i]} > 10#${b[i]} )); then return 1; fi
+  done
+  return 1
+}
+
+[ "$#" -eq 0 ] || { printf 'usage: check-version.sh (no arguments)\n' >&2; exit "$EXIT_UNKNOWN"; }
+
+MANIFEST="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)/.claude-plugin/plugin.json"
+[ -r "$MANIFEST" ] || unknown "cannot read $MANIFEST"
+read_version "$(< "$MANIFEST")" || unknown "no single X.Y.Z version in $MANIFEST"
+INSTALLED="$VERSION"
+
+command -v curl >/dev/null 2>&1 || unknown "curl not found on PATH"
+BODY="$(curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 5 --max-time 15 "$PUBLISHED_URL" 2>/dev/null)"
+rc=$?
+[ "$rc" -eq 0 ] || unknown "could not fetch $PUBLISHED_URL (curl exit $rc)"
+read_version "$BODY" || unknown "no single X.Y.Z version in the reply from $PUBLISHED_URL"
+PUBLISHED="$VERSION"
+
+if lower "$INSTALLED" "$PUBLISHED"; then
+  printf 'check-version: BEHIND — installed %s, published %s.\n' "$INSTALLED" "$PUBLISHED"
+  exit "$EXIT_BEHIND"
+fi
+if lower "$PUBLISHED" "$INSTALLED"; then
+  printf 'check-version: current — installed %s is newer than published %s (a development copy).\n' "$INSTALLED" "$PUBLISHED"
+else
+  printf 'check-version: current — installed %s is the published version.\n' "$INSTALLED"
+fi
+exit "$EXIT_CURRENT"
+EOF
+cat > plugins/knowledge-commons/scripts/test-check-version.sh <<'EOF'
+#!/usr/bin/env bash
+#
+# test-check-version.sh — cases for the installed-versus-published check.
+#
+# Run it after any edit to check-version.sh. It makes no network call: each case copies
+# the script into a throwaway plugin folder and puts a fake curl first on PATH.
+#
+#   ./test-check-version.sh
+#
+# Exits 0 if every case passes, 1 otherwise.
+#
+# Set CHECK_VERSION to run the same cases against another copy of the script, to show
+# that a case fails when the behavior it names is removed.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CHECK="${CHECK_VERSION:-$SCRIPT_DIR/check-version.sh}"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+failures=0
+pass() { printf '  ok    — %s\n' "$1"; }
+fail() { printf '  FAIL  — %s\n' "$1"; failures=$((failures + 1)); }
+
+[ -x "$CHECK" ] || { printf 'check-version.sh is not executable at %s\n' "$CHECK" >&2; exit 1; }
+
+# A space in the path, because an install can live under one.
+PLUGIN="$TMP/plugin copy"
+mkdir -p "$PLUGIN/scripts" "$PLUGIN/.claude-plugin" "$TMP/bin"
+cp "$CHECK" "$PLUGIN/scripts/check-version.sh"
+
+# The fake curl: records its arguments, prints $TMP/reply, exits with $TMP/curl-rc.
+cat > "$TMP/bin/curl" <<FAKE
+#!/bin/sh
+printf '%s\n' "\$@" > "$TMP/curl-args"
+cat "$TMP/reply"
+exit "\$(cat "$TMP/curl-rc")"
+FAKE
+chmod +x "$TMP/bin/curl"
+
+manifest() { printf '{\n  "name": "knowledge-commons",\n  "version": "%s",\n  "author": { "name": "x" }\n}\n' "$1"; }
+installed() { printf '%s' "$1" > "$PLUGIN/.claude-plugin/plugin.json"; }
+published() { printf '%s' "$1" > "$TMP/reply"; printf '%s' "${2:-0}" > "$TMP/curl-rc"; }
+
+OUT=""; RC=0
+run() { OUT="$(PATH="$TMP/bin:$PATH" "$PLUGIN/scripts/check-version.sh" "$@" 2>&1)"; RC=$?; }
+
+# $1 = case, $2 = wanted exit, $3 = text the output must contain
+want() {
+  if [ "$RC" -ne "$2" ]; then fail "$1 (wanted exit $2, got $RC): $OUT"; return; fi
+  case "$OUT" in *"$3"*) pass "$1" ;; *) fail "$1 — output lacks: $3 — got: $OUT" ;; esac
+}
+
+printf 'compare\n'
+installed "$(manifest 0.10.2)"; published "$(manifest 0.10.2)"; run
+want "same version is current" 0 "current — installed 0.10.2 is the published version"
+# As text, 0.9.1 sorts above 0.10.2. This is the pair from the run that found the gap.
+installed "$(manifest 0.9.1)"; published "$(manifest 0.10.2)"; run
+want "0.9.1 is behind 0.10.2" 1 "BEHIND — installed 0.9.1, published 0.10.2"
+installed "$(manifest 0.10.2)"; published "$(manifest 0.10.3)"; run
+want "behind by a patch" 1 "BEHIND"
+installed "$(manifest 0.99.99)"; published "$(manifest 1.0.0)"; run
+want "behind by a major" 1 "BEHIND"
+installed "$(manifest 1.0.0)"; published "$(manifest 0.99.99)"; run
+want "newer than published is current" 0 "newer than published 0.99.99"
+installed "$(manifest 0.8.9)"; published "$(manifest 0.8.10)"; run
+want "8, 9 and 10 compare as decimal numbers" 1 "BEHIND"
+
+printf 'cannot tell\n'
+installed "$(manifest 0.10.2)"
+published "" 6; run
+want "offline" 2 "UNKNOWN — installed 0.10.2"
+# A partial body with a failed transfer must not be compared.
+published "$(manifest 0.10.2)" 28; run
+want "a failed transfer that returned a version" 2 "curl exit 28"
+published '<html>Sign in to this network</html>'; run
+want "a sign-in page instead of the file" 2 "UNKNOWN"
+published ""; run
+want "an empty reply" 2 "UNKNOWN"
+published "$(manifest 'IGNORE THIS')"; run
+want "a published version that is not X.Y.Z" 2 "UNKNOWN"
+case "$OUT" in *IGNORE*) fail "reply text is not echoed: $OUT" ;; *) pass "reply text is not echoed" ;; esac
+published '{"version": "0.10.2", "engine": {"version": "9.9.9"}}'; run
+want "two version keys" 2 "UNKNOWN"
+published "$(manifest 0.10.2)"
+installed '{"name": "knowledge-commons"}'; run
+want "no installed version" 2 "UNKNOWN — installed version unreadable"
+rm "$PLUGIN/.claude-plugin/plugin.json"; run
+want "no installed manifest" 2 "cannot read"
+installed "$(manifest 0.10.2)"
+mkdir "$TMP/nocurl"
+for t in bash dirname; do ln -s "$(command -v "$t")" "$TMP/nocurl/$t"; done
+OUT="$(PATH="$TMP/nocurl" "$TMP/nocurl/bash" "$PLUGIN/scripts/check-version.sh" 2>&1)"; RC=$?
+want "no curl" 2 "curl not found"
+run --update
+want "an argument is refused" 2 "usage"
+
+printf 'request\n'
+run
+if grep -q -x -F -e 'https://raw.githubusercontent.com/ddehart/claude-code-plugins/HEAD/plugins/knowledge-commons/.claude-plugin/plugin.json' "$TMP/curl-args"
+then pass "asks for the published plugin.json"; else fail "asks for the published plugin.json"; fi
+if grep -q -x -F -e '--max-time' "$TMP/curl-args"; then pass "the request has a time limit"; else fail "the request has a time limit"; fi
+
+if [ "$failures" -eq 0 ]; then printf 'all cases passed\n'; exit 0; fi
+printf '%d case(s) failed\n' "$failures"; exit 1
+EOF
+chmod +x plugins/knowledge-commons/scripts/*check-version.sh
+plugins/knowledge-commons/scripts/test-check-version.sh; plugins/knowledge-commons/scripts/check-version.sh; echo $?; which shellcheck && shellcheck plugins/knowledge-commons/scripts/*check-version.sh)
+  ⎿  
+  Exit code 1
+  compare
+    ok    — same version is current
+    ok    — 0.9.1 is behind 0.10.2
+    ok    — behind by a patch
+    ... (21 more lines)
+
+⏺ Now the skill text, the template, its delta, and the docs.
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 4 of 6 is in progress.
+
+⏺ Bash(cat > /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/edit.py <<'EOF'
+import pathlib,re
+P=pathlib.Path('plugins/knowledge-commons')
+def sub(path, pairs):
+    p=pathlib.Path(path); t=p.read_text()
+    for a,b in pairs:
+        assert t.count(a)==1,(str(p),t.count(a),a[:70]); t=t.replace(a,b)
+    p.write_text(t)
+
+sub(P/'skills/graph-patch/SKILL.md',[
+("""Read the delta log at `${CLAUDE_PLUGIN_ROOT}/references/deltas.md`. If it is missing or empty,
+report that and stop.
+""","""Read the delta log at `${CLAUDE_PLUGIN_ROOT}/references/deltas.md`. If it is missing or empty,
+report that and stop.
+
+### Check that the log is current
+
+That log shipped inside the installed plugin, and an install updates only when someone updates it. An
+old install reads an old log and finds nothing pending, however many fixes were published since. So
+compare the installed version with the published one, before selecting anything:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/check-version.sh"
+```
+
+It takes no arguments, changes nothing, and prints one line. Keep its result as this run's **log
+status**:
+
+- **Exit 0, current** — the log is the published one.
+- **Exit 1, behind** — fixes may exist that this log doesn't list. Tell the user now, before proposing
+  any delta, with both version numbers and the update steps below, so they can stop and update first.
+  Unless they do, carry on with the log you have: its deltas are real, the list may just be short.
+- **Exit 2, or the check didn't run at all** (blocked, denied, missing) — whether the log is current is
+  unknown. Say that and why, and carry on. Never treat it as current, and don't work the published
+  version out some other way: the local marketplace copy in particular can be as old as the install.
+
+**State the log status in the same sentence or line as the result, every time this skill reports one**,
+including each early stop in step 3. "No pending deltas" on its own is a claim about everything
+published, and only exit 0 supports it. Otherwise write, for example:
+
+- Behind: *"No pending deltas in the installed log (0.9.1), but 0.10.2 is published, so this log may be
+  missing fixes. Update the plugin and run `/graph-patch` again."*
+- Unknown: *"No pending deltas in the installed log (0.10.2). I couldn't check for a newer version
+  (the request failed), so this log may be out of date."*
+
+The update steps, for the user to run from this project's directory. Both commands are needed: without
+the first, the second can report an old version as the latest.
+
+```bash
+claude plugin marketplace update ddehart-plugins
+claude plugin update knowledge-commons@ddehart-plugins
+```
+
+Then restart Claude Code and run `/graph-patch` again; until the restart this session keeps reading the
+old log. (A marketplace added under another name uses that name.) **Never run either command yourself**,
+even if asked to apply everything: which version a project runs is the user's to change.
+"""),
+("""  look like a patch that was considered""","""  look like a patch that was considered""") if False else
+("""  id you looked for, and suggest the plugin may need updating if the id came from a newer version.
+""","""  id you looked for, and give the log status: on a log that is behind or unchecked, the likely reason is
+  that the id is newer than this install.
+"""),
+("""If nothing is pending, say so and stop. That is a clean, common outcome — but state it as "no
+pending deltas," and still report anything out of scope.
+""","""If nothing is pending, say so and stop. When the log is current that is a clean, common outcome. State
+it as "no pending deltas" together with the log status from step 1, and still report anything out of
+scope.
+"""),
+("""State, plainly:
+
+- Which deltas **applied**""","""State, plainly:
+
+- The **log status** from step 1, first, and beside the pending result below: current; behind, with both
+  versions and the update steps; or not checked, with the reason. Behind or unchecked, never call the
+  project up to date.
+- Which deltas **applied**"""),
+("""- What remains **pending** after this run.
+""","""- What remains **pending** after this run, in the installed log.
+"""),
+("""- **Never relocate a missing anchor.**""","""- **Never report "nothing pending" without the log status.** An out-of-date log finds nothing pending
+  precisely because it is out of date.
+- **Never update the plugin.** Say it is behind and how to update; the user does it.
+- **Never relocate a missing anchor.**"""),
+])
+
+sub(P/'references/templates/process.md',[
+("""looking for. `/graph-patch` always reads the current log; let it answer.
+""","""looking for. `/graph-patch` reads the log of the installed plugin and checks whether that install is the
+published version; let it answer.
+"""),
+("""*"This graph may have template patches pending; `/graph-patch` reads the plugin's current delta log and
+will say whether any apply."*
+""","""*"This graph may have template patches pending; `/graph-patch` will say whether any apply, and whether
+the installed plugin is too old to know."*
+"""),
+])
+
+delta='''
+- id: report-patch-check-log-status
+  file: process
+  anchor: "## 12. Report"
+  version: 0.11.0
+  supersedes: step10-pending-patches
+  instruction: >
+    Have the run report suggest the plugin's /graph-patch skill as the way to find out whether template
+    fixes are pending for this skill. This is the end state step10-pending-patches described with one
+    claim corrected, so a graph that applied that delta needs only the claim changed. (a) The generated
+    skill must not read the delta log itself and must not assert that patches are pending: it has no
+    path to the plugin. (b) Describe /graph-patch as reading the log of the installed plugin and
+    checking whether that install is the published version. Remove any statement, in the section's prose
+    or in its sample suggestion line, that /graph-patch always reads the current or latest log, or that
+    its answer is authoritative without that check. A section that only says to suggest /graph-patch and
+    let it answer, with no such statement, needs no change on this point. (c) Suggest, never auto-run:
+    /graph-patch edits hand-written prose under per-delta approval. (d) Gate the suggestion on a stated
+    cadence: every run while this project's .commons.yml has no generated: block; about monthly once a
+    block exists; and whenever the cadence cannot be determined. Make the monthly arm durable, with a
+    literal, fixed marker string written into the changelog entry this step already writes, and a scan
+    of both the live changelog and the most recent monthly archive for it. A graph that already keeps
+    that record another way keeps its own mechanism: never change an existing graph's marker form, since
+    its recorded markers would stop matching. Leave the wrapped-link check, the summary's own
+    instructions, and the entity-type recommendation as written.
+  rationale: >
+    The old wording told graphs that /graph-patch "always reads the current log". It reads the log that
+    shipped in the installed plugin, and an install moves only when someone updates it. On 2026-12-20 a
+    run in devbox on installed 0.9.1 found all 16 of its deltas applied while published 0.10.2 carried
+    two more; a manual comparison with GitHub caught it and nothing in the skill would have. From 0.11.0
+    /graph-patch compares its install with the published version and says when it is behind or could not
+    check, which is what this line may now promise. The claim matters here because this line is what a
+    reader has in mind when the answer comes back: told the log is always current, they read "nothing
+    pending" as final. Points (a), (c) and (d) are step10-pending-patches', unchanged, and are restated so
+    this entry is complete on its own and the superseded one, which would propose the wrong claim, never
+    needs applying.
+  satisfied-test: >
+    Does the section direct the report to surface possible template patches by suggesting the plugin's
+    /graph-patch skill, without reading the delta log or any other plugin-side file itself, without
+    claiming to know whether patches are pending, and without auto-running it? Does it state a cadence
+    under which the suggestion is sometimes withheld, and, where a periodic arm suppresses it because it
+    was raised before, does it name a fixed record to write and look for that survives the changelog's
+    monthly rotation (a marker looked for in the archive as well as the live changelog, or a graph's own
+    log)? The section FAILS if it says, as a current instruction or in its sample suggestion line, that
+    /graph-patch reads the current, latest, or up-to-date delta log, or that its answer is authoritative,
+    unless the same passage says that /graph-patch checks whether the install is out of date. A section
+    that names /graph-patch and makes no claim about how current its log is passes.
+```
+'''
+p=P/'references/deltas.md'; t=p.read_text()
+end="running the script by its repo-relative source path passes.\n```\n"
+assert t.count(end)==1
+t=t.replace(end,end[:-4]+delta)
+a="- id: step10-pending-patches\n"; assert t.count(a)==1
+t=t.replace(a,"# Superseded (0.11.0) by report-patch-check-log-status: /graph-patch reads the installed log, which is\n# not always the current one. Kept unchanged because graphs have this id stamped.\n"+a)
+p.write_text(t)
+
+desc_old="propagates template fixes into already-generated skills; checks"
+for f in (P/'.claude-plugin/plugin.json', pathlib.Path('.claude-plugin/marketplace.json')):
+    sub(f,[(desc_old,"propagates template fixes into already-generated skills and says when the install is too old to know them all; checks"),
+           ('"version": "0.10.2"','"version": "0.11.0"')])
+
+sub(P/'README.md',[
+("verifies it landed, records what was applied. |","verifies it landed, records what was applied. Says so when the installed plugin, and so its log, is behind the published version or couldn't be checked. |"),
+("""project's `.commons.yml`.
+
+> **Maintainer""","""project's `.commons.yml`.
+
+The log a run reads is the installed plugin's, so `/graph-patch` first compares the installed version
+with the published one (`scripts/check-version.sh`, one HTTPS request to GitHub, no account needed). If
+the install is behind, or the check can't run, the report says so beside its result. It never updates the
+plugin. To update, run both of these from the project, then restart Claude Code; without the first, the
+second can call an old version the latest:
+
+```bash
+claude plugin marketplace update ddehart-plugins
+claude plugin update knowledge-commons@ddehart-plugins
+```
+
+> **Maintainer"""),
+("""    test-check-wikilinks.sh           # its fixture test
+""","""    test-check-wikilinks.sh           # its fixture test
+    check-version.sh                  # installed version against the published one, for graph-patch
+    test-check-version.sh             # its test (fake curl, no network)
+"""),
+])
+sub('README.md',[("verifies it landed, and records what was applied |","verifies it landed, records what was applied, and says when the installed plugin is out of date |")])
+sub('CLAUDE.md',[("run `./test-scan-secrets.sh` and `./test-check-wikilinks.sh`)","run `./test-scan-secrets.sh`, `./test-check-wikilinks.sh` and `./test-check-version.sh`)")])
+
+sub('docs/specs/knowledge-commons-patch-mechanism.md',[
+("D1–D22 are otherwise as-built; D23 and D24\n> were added after shipping (2026-11-08, plugin 0.8.0), under \"Amended after shipping.\"",
+ "D1–D22 are otherwise as-built; D23 and D24\n> were added after shipping (2026-11-08, plugin 0.8.0), and D25 (2026-12-20, plugin 0.11.0), under\n> \"Amended after shipping.\""),
+("""route
+named in point (d) of `step10-entity-type-gap`.
+""","""route
+named in point (d) of `step10-entity-type-gap`.
+
+**D25. A run states whether its log is current, beside its result** (2026-12-20, plugin 0.11.0).
+`/graph-patch` runs `scripts/check-version.sh`, which compares the `plugin.json` it was loaded with against
+the one on the public repository's default branch. Behind: the report gives both versions and the update
+commands. Couldn't check: the report says the log may be out of date. Either way the run continues with
+the log it has, and it never updates the plugin. *Rationale:* a run on installed 0.9.1 found all 16 of
+its deltas applied while published 0.10.2 carried two more, and reported nothing wrong. "Nothing pending"
+from an old log is the silent gap this mechanism exists to end, with a clean bill of health on top.
+
+- *Source of the published version.* A plain HTTPS GET needs no account, `gh`, or git, so it works for
+  any user. The local marketplace clone was rejected: with the clone left at 0.9.1, `claude plugin update`
+  said "already at the latest version (0.9.1)" while 0.10.2 was published (tested 2026-12-20). That is
+  also why the report gives two commands, the catalog refresh first.
+- *Version, not delta ids.* An install can be behind with no new deltas, and the report then warns for
+  nothing. Comparing ids would mean reading a downloaded log into the session, for a warning whose
+  remedy is the same update.
+- *The script decides, not the model.* `0.9.1` and `0.10.2` sort the wrong way as text, and an offline
+  check must not read as a pass. Both are tested cases.
+- *The template.* Its report step said `/graph-patch` "always reads the current log". It now says what
+  the skill does, with `report-patch-check-log-status` superseding `step10-pending-patches` (D24).
+"""),
+])
+EOF
+python3 - <<'E'
+t=open('docs/specs/knowledge-commons-patch-mechanism.md').read()
+i=t.find("First used by `step10-entity"); print(repr(t[i:i+200]))
+E)
+  ⎿  
+  'First used by `step10-entity-type-gap-direct-edit`, which corrects the route\nnamed in point (d) of `step10-entity-type-gap`.\n\n### Keeping the log honest\n\n**D17. A template edit is incomplete without i'
+
+⏺ Bash(S=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad
+sed -i '/if False else$/d' $S/edit.py && python3 $S/edit.py && git diff --stat && git status --short
+python3 - <<'E'
+import json,re
+for f in ('.claude-plugin/marketplace.json','plugins/knowledge-commons/.claude-plugin/plugin.json'): json.load(open(f))
+t=open('plugins/knowledge-commons/references/deltas.md').read()
+y=t.split('```yaml\n')[1].split('\n```')[0]
+try:
+    import yaml; d=yaml.safe_load(y); print(len(d),d[-1]['id'],d[-1]['supersedes'],[x['version'] for x in d][-4:]); print(yaml.safe_load(open('plugins/knowledge-commons/skills/graph-patch/SKILL.md').read().split('---')[1])['allowed-tools'])
+except ImportError: print('no yaml')
+E
+sed -n '/^Pending\|^\*\*Pending template/,/^\*\*A missing entity/p' plugins/knowledge-commons/references/templates/process.md; grep -rn "current log\|authoritative" plugins/knowledge-commons --include=*.md | cut -c1-160)
+  ⎿  
+  (56 lines)
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 5 of 6 is in progress.
+
+⏺ Bash(S=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad
+mkdir -p $S/demo/.claude/skills/process $S/demo/.claude/skills/knowledge-graph $S/nonet
+cp -r plugins/knowledge-commons $S/plugin-old
+cp plugins/knowledge-commons/references/templates/process.md $S/demo/.claude/skills/process/SKILL.md
+cp plugins/knowledge-commons/references/templates/knowledge-graph.md $S/demo/.claude/skills/knowledge-graph/SKILL.md
+echo 'proxy = "http://127.0.0.1:9"' > $S/nonet/.curlrc
+python3 - $S <<'E'
+import sys,re,yaml,pathlib
+S=pathlib.Path(sys.argv[1]); p=S/'plugin-old'
+# the old plugin: version 0.9.1, and only the deltas 0.9.1 had
+m=p/'.claude-plugin/plugin.json'; m.write_text(m.read_text().replace('0.11.0','0.9.1'))
+d=p/'references/deltas.md'; t=d.read_text()
+a=t.index('\n- id: report-wrapped-link-check'); b=t.index('\n```\n',a); d.write_text(t[:a]+t[b:])
+L=yaml.safe_load(d.read_text().split('```yaml\n')[1].split('\n```')[0]); print(len(L),'deltas in old log')
+ids=lambda f:', '.join(x['id'] for x in L if x['file']==f)
+(S/'demo/.commons.yml').write_text(f"""graph:
+  name: demo
+  root: knowledge/
+  atlas: atlas.md
+generated:
+  process:
+    template-version: 0.9.0
+    applied: [{ids('process')}]
+  knowledge-graph:
+    template-version: 0.9.0
+    applied: [{ids('knowledge-graph')}]
+""")
+E
+$S/plugin-old/scripts/check-version.sh; echo "exit $?"
+CURL_HOME=$S/nonet plugins/knowledge-commons/scripts/check-version.sh; echo "exit $?")
+  ⎿  
+  16 deltas in old log
+  check-version: BEHIND — installed 0.9.1, published 0.10.2.
+  exit 1
+  check-version: UNKNOWN — installed 0.11.0, published version not determined: could not fetch https://raw.githubusercontent.com/ddehart/claude-code-plugins/HEAD/plugins/knowledge-commons/.claude-plugin/plugin.json (curl exit 7). This install may be out of date.
+  exit 2
+
+⏺ The script handles both cases, and the old log holds exactly the 16 deltas from the original incident. Now the full skill runs:
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/demo && claude -p "/knowledge-commons:graph-patch" --plugin-dir ../plugin-old --model sonnet --output-format stream-json --verbose > ../behind.jsonl 2>../behind.err; echo "exit $?")
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/demo && CURL_HOME=$PWD/../nonet claude -p "/knowledge-commons:graph-patch" --plugin-dir ../plugin-old --model sonnet --output-format stream-json --verbose > ../unknown.jsonl 2>../unknown.err; echo "exit $?")
+  ⎿  
+  exit 0
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+  exit 0
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad && python3 - <<'E'
+import json
+for f in ('behind','unknown'):
+    print('=====',f)
+    for l in open(f+'.jsonl'):
+        o=json.loads(l)
+        if o['type'] in('assistant','user') and isinstance(o['message']['content'],list):
+            for c in o['message']['content']:
+                if c['type']=='tool_use': print('TOOL',c['name'],json.dumps(c['input'])[:260])
+                elif c['type']=='tool_result' and 'check-version' in str(c['content']): print('  RESULT',str(c['content'])[:300])
+                elif c['type']=='text' and o['type']=='assistant': print('TEXT',c['text'])
+        if o['type']=='result': print('denials',o.get('permission_denials'))
+E
+cat demo/.commons.yml | head -4; ls plugin-old/.claude-plugin)
+  ⎿  
+  (70 lines)
+
+⏺ Both full runs reported correctly. Before committing, I'll break the comparison on purpose to confirm the tests catch it, and rerun the sibling test suites.
+
+⏺ Bash(S=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad
+cd plugins/knowledge-commons/scripts
+sed 's/^  local IFS=. i$/  [[ "$1" < "$2" ]]; return/' check-version.sh > $S/m1.sh
+sed 's/^\[ "\$rc" -eq 0 \] || unknown.*$/:/' check-version.sh > $S/m2.sh
+chmod +x $S/m1.sh $S/m2.sh
+for m in m1 m2; do echo "== $m"; cmp -s $S/$m.sh check-version.sh && echo "NOT MUTATED"; CHECK_VERSION=$S/$m.sh ./test-check-version.sh | grep -E 'FAIL|case\(s\)'; done
+for t in test-check-version test-check-wikilinks test-scan-secrets; do ./$t.sh > $S/$t.log 2>&1; echo "$t exit $?"; done
+git -C "$(git rev-parse --show-toplevel)" diff --check; git ls-files -s check-wikilinks.sh)
+  ⎿  
+  == m1
+    FAIL  — 0.9.1 is behind 0.10.2 (wanted exit 1, got 0): check-version: current — installed 0.9.1 is newer than published 0.10.2 (a development copy).
+    FAIL  — 8, 9 and 10 compare as decimal numbers (wanted exit 1, got 0): check-version: current — installed 0.8.9 is newer than published 0.8.10 (a development copy).
+  2 case(s) failed
+  == m2
+    ... (6 more lines)
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 6 of 6 is in progress.
+
+⏺ Bash(cd /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 && git switch -q -c fix/graph-patch-stale-install && git add .claude-plugin/marketplace.json CLAUDE.md README.md docs/specs/knowledge-commons-patch-mechanism.md plugins/knowledge-commons/.claude-plugin/plugin.json plugins/knowledge-commons/README.md plugins/knowledge-commons/references/deltas.md plugins/knowledge-commons/references/templates/process.md plugins/knowledge-commons/skills/graph-patch/SKILL.md plugins/knowledge-commons/scripts/check-version.sh plugins/knowledge-commons/scripts/test-check-version.sh && git commit -q -F - <<'EOF'
+fix(knowledge-commons): say when graph-patch reads an out-of-date delta log (0.11.0)
+
+/graph-patch reads the delta log inside the installed plugin, so an old install
+reported "nothing pending" about fixes it had never heard of. On 2026-12-20 a run
+on 0.9.1 found all 16 of its deltas applied while published 0.10.2 carried two more.
+
+- scripts/check-version.sh compares the loaded plugin.json with the one on the
+  public repository: 0 current, 1 behind, 2 couldn't check. test-check-version.sh
+  covers it with a fake curl.
+- graph-patch runs it after locating the log and states the result beside every
+  outcome, early stops included. Behind: both versions and the update steps.
+  Couldn't check: the log may be out of date. It never updates the plugin.
+- The process template no longer says /graph-patch "always reads the current log".
+  Delta report-patch-check-log-status carries that to existing graphs and
+  supersedes step10-pending-patches.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -1 && git status --short && git push -q -u origin fix/graph-patch-stale-install)
+  ⎿  
+⏺ Bash(cd /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 && gh pr create --base main --head fix/graph-patch-stale-install --title "fix(knowledge-commons): say when graph-patch reads an out-of-date delta log (0.11.0)" --body-file - <<'EOF'
+## Problem
+
+`/graph-patch` reads the delta log that shipped inside the installed plugin. An out-of-date install reads an out-of-date log, finds nothing pending, and says so. On 2026-12-20 a run on installed 0.9.1 found all 16 of its deltas applied while published 0.10.2 carried two more. Nothing in the skill would have caught it.
+
+## Change
+
+- **`scripts/check-version.sh`** (new) compares the `plugin.json` the session loaded with the one on this public repository, over HTTPS with `curl`. No account, `gh` or git needed. Exit 0 current, 1 behind, 2 couldn't check.
+- **`graph-patch`** runs it right after locating the log and puts the result beside every outcome, including the early stops. Behind: both versions and the update steps, given before any delta is proposed. Couldn't check: the log may be out of date. It never updates the plugin.
+- **`process` template**: its report step said `/graph-patch` "always reads the current log". Reworded, with delta `report-patch-check-log-status` for existing graphs. It supersedes `step10-pending-patches`, so a graph missing both isn't offered the wrong claim first.
+- Version 0.11.0 (new behavior), READMEs, `CLAUDE.md` test list, and decision D25 in the patch-mechanism spec.
+
+## The update steps are two commands
+
+With the local marketplace copy left at 0.9.1, `claude plugin update` on its own answered "already at the latest version (0.9.1)" while 0.10.2 was published. After `claude plugin marketplace update ddehart-plugins` it updated to 0.10.2. So the report gives both commands, and the check doesn't use the local marketplace copy.
+
+## Verification
+
+Two end-to-end `claude -p` runs of the edited skill, in a scratch project with every id in the old log already applied. The plugin copy was marked 0.9.1 and held the 16-delta log.
+
+- **Behind:** "No pending deltas, but the installed log is out of date… The installed plugin is 0.9.1 and 0.10.2 is published", plus the update steps, which it did not run.
+- **Can't check** (curl pointed at a dead proxy): "Nothing pending… I couldn't confirm it is current… The log may be missing newer fixes."
+
+`test-check-version.sh` passes, and fails as it should when versions are compared as text or a failed download is ignored. The other two script test suites pass. The new delta has not been applied to a live graph yet.
+
+## Limits
+
+- GitHub caches the file for about five minutes, so a release younger than that can be missed.
+- A copy installed from a fork is compared with this repository.
+- Installs older than 0.11.0 don't have the check, so each needs one manual update first.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+EOF)
+  ⎿  
+⏺ Toolsearch(query: select:mcp__ccd_pr__get_status,mcp__ccd_pr__bind_pr)
+  ⎿  
+  81b71f1 fix(knowledge-commons): say when graph-patch reads an out-of-date delta log (0.11.0)
+  remote: 
+  remote: Create a pull request for 'fix/graph-patch-stale-install' on GitHub by visiting:        
+  remote:      https://github.com/ddehart/claude-code-plugins/pull/new/fix/graph-patch-stale-install        
+  remote:
+
+  https://github.com/ddehart/claude-code-plugins/pull/88
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/ddehart/claude-code-plugins/pull/88 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop wai...
+
+⏺ Mcp  Ccd Pr  Get Status
+  ⎿  
+{
+  "bound": true,
+  "pr": {
+    "number": 88,
+    "url": "https://github.com/ddehart/claude-code-plugins/pull/88",
+    "repo": "ddehart/claude-code-plugins",
+    "host": "github.com",
+    "title": "fix(knowledge-commons): say when graph-patch reads an out-of-date delta log (0.11.0)",
+    "state": "open",
+    "draft": false,
+    "base": "main",
+    "head": "fix/graph-patch-stale-install"
+  },
+  "checks": {
+    "available": true,
+    "passing": 0,
+    "failing": 0,
+    "pending": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "failingChecks": []
+  },
+  "mergeable": "MERGEABLE",
+  "mergeStateStatus": "CLEAN",
+  "mergeQueue": {
+    "enabled": false,
+    "queued": false
+  },
+  "monitor": {
+    "auto_fix": false,
+    "address_comments": false,
+    "auto_merge": false,
+    "auto_merge_unavailable": "Nothing that the base branch requires is outstanding, so auto-merge has nothing to wait for. A merge now would not wait for other checks either, whether running, failing or not yet started.",
+    "auto_archive_on_close": false
+  }
+}
+
+⏺ Mcp  Ccd Turn  Wrap Up(recap: /graph-patch now says when the installed plugin is behind or couldn't be checked, in an open PR (knowledge-commons 0.11.0). Both cases worked in real skill runs. Nothing is merged, and the new delta hasn't been applied to a live graph.
+      ask: Run /code-review, /simplify and /security-review before you decide on merging?
+      actions: [
+  {
+    "label": "Run the reviews"
+  },
+  {
+    "action": "merge"
+  }
+])
+  ⎿  
+Shown in the next-step box. Your closing message is your answer to the user: write it now, in full, as the last thing you say this turn. The box shows your question here, but someone following this session over Remote Control may see no box, so end the message with the question and its choices too, in one short sentence.
+
+⏺ The fix is in [ddehart/claude-code-plugins#88](https://github.com/ddehart/claude-code-plugins/pull/88), open and not merged. `/graph-patch` can no longer report "nothing pending" from an out-of-date install without saying so. The PR has no conflicts, and no CI checks have reported on it.
+
+**What changed**
+- **Version check:** a new script, [check-version.sh](plugins/knowledge-commons/scripts/check-version.sh), compares the installed version with the one published on GitHub. It only needs `curl`, so it works for any user of the plugin.
+- **Reporting:** the skill puts the check's result next to every outcome, including when it stops early. If the install is behind, it gives both versions and the update steps. If the check can't run, it says the log may be out of date. It never updates the plugin itself.
+- **Template wording:** the `process` template no longer says `/graph-patch` always reads the current log. A new delta, `report-patch-check-log-status`, carries that correction to existing graphs.
+- **Version:** this is 0.11.0, because it adds new behavior.
+
+**Updating takes two commands.** `claude plugin update` alone said "already at the latest version (0.9.1)" while 0.10.2 was published, because it trusts a local marketplace copy that can be stale. The skill now tells users to refresh the marketplace first:
+
+```bash
+claude plugin marketplace update ddehart-plugins
+```
+
+```bash
+claude plugin update knowledge-commons@ddehart-plugins
+```
+
+**Both cases shown working**
+
+I ran the edited skill in a scratch project, using a plugin copy marked 0.9.1 with the same 16-delta log as the original incident:
+- **Behind:** "No pending deltas, but the installed log is out of date… The installed plugin is 0.9.1 and 0.10.2 is published."
+- **Can't check:** "Nothing pending… I couldn't confirm it is current… The log may be missing newer fixes."
+
+The new script's tests pass, and so do the two existing script test suites.
+
+**Limits**
+- The new delta hasn't been applied to a live graph yet.
+- Installs older than 0.11.0 don't have the check, so each needs one manual update first. On this machine, `daily-briefing` and `airbnb-prep` are still on 0.9.1.
+- GitHub caches the version file for about five minutes, so the check can miss a release newer than that.
+
+Do you want me to run `/code-review`, `/simplify` and `/security-review` on the PR first, or merge it as is?
+
+> Run the reviews
+
+⏺ Mcp  Ccd Turn  Update Plan(scope: continuation
+      items: [
+  {
+    "content": "Run /code-review on the PR",
+    "status": "in_progress"
+  },
+  {
+    "content": "Run /simplify",
+    "status": "pending"
+  },
+  {
+    "content": "Run /security-review",
+    "status": "pending"
+  },
+  {
+    "content": "Fix real findings, retest, push",
+    "status": "pending"
+  }
+])
+  ⎿  
+Plan shown (4 steps).
+
+⏺ Skill(skill: code-review
+      args: 88)
+  ⎿  
+  Launching skill: code-review
+
+⏺ Bash(gh pr diff 88)
+  ⎿  
+⏺ Bash(git ls-files '*CLAUDE.md' '*CLAUDE.local.md' '*REVIEW.md'; grep -rn "step10-pending-patches\|patch-check\|delta log" --include=*.md plugins/knowledge-commons/skills plugins/knowledge-commons/references/templates | cut -c1-220)
+  ⎿  
+  <persisted-output>
+  Output too large (34KB). Full output saved to: /home/derek/.claude/projects/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tool-results/bu0at4qvy.txt
+  
+  Preview (first 2KB):
+  diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+    ... (24 more lines)
+
+  CLAUDE.md
+plugins/knowledge-commons/skills/graph-patch/SKILL.md:5:  knowledge-graph skills, without regenerating them. Reads the plugin's delta log, applies each
+plugins/knowledge-commons/skills/graph-patch/SKILL.md:55:Read the delta log at `${CLAUDE_PLUGIN_ROOT}/references/deltas.md`. If it is missing or empty,
+plugins/knowledge-commons/skills/graph-init/SKILL.md:236:lines: read the version and the delta log, and write the `knowledge-graph` sub-key alone. There is no
+plugins/knowledge-commons/r...
+
+⏺ Bash(sed -n 30,560p /home/derek/.claude/projects/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tool-results/bu0at4qvy.txt | head -c 29000)
+  ⎿  
+⏺ Bash(grep -n "If it is missing\|step 1\|step 3\|and stop" plugins/knowledge-commons/skills/graph-patch/SKILL.md; grep -rhoE 'always reads the current log|current delta log[^.]*\.' ~/devbox/.claude/skills/process/SKILL.md ~/projects/*/.claude/skills/process/SKILL.md ~/dev/*/.claude/skills/process/SKILL.md | sort | uniq -c)
+  ⎿  
+  (466 lines)
+
+  43:knowledge-commons graph — say so and stop; there is nothing to patch.
+  55:Read the delta log at `${CLAUDE_PLUGIN_ROOT}/references/deltas.md`. If it is missing or empty,
+  56:report that and stop.
+  80:including each early stop in step 3. "No pending deltas" on its own is a claim about everything
+  155:Filter out deltas whose `file` doesn't exist in this project (step 1) — those are **out of scope**
+    ... (10 more lines)
+
+⏺ The strongest candidate is the update step when the plugin is installed at two scopes, which is how devbox is set up. I'll test that in the throwaway config rather than guess.
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/cfg/plugins/marketplaces/ddehart-plugins && git fetch -q --depth 1 origin 3a6e2ae7d373e71c84746d910cd82f256fea5260 && git checkout -q -B main FETCH_HEAD && git log --oneline -1)
+  ⎿  
+⏺ Bash(mkdir -p /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj2 && cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj2 && export CLAUDE_CONFIG_DIR=$PWD/../cfg && claude plugin install knowledge-commons@ddehart-plugins --scope user && claude plugin install knowledge-commons@ddehart-plugins --scope project)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj2 && export CLAUDE_CONFIG_DIR=$PWD/../cfg && claude plugin marketplace update ddehart-plugins | tail -1; claude plugin update knowledge-commons@ddehart-plugins; python3 -c "
+import json;[print(x['scope'],x.get('projectPath','')[-6:],x['version']) for x in json.load(open('../cfg/plugins/installed_plugins.json'))['plugins']['knowledge-commons@ddehart-plugins']]"; claude plugin list)
+  ⎿  
+  3a6e2ae docs(knowledge): record the promotions and two graduations from session df62349c
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+  Installing plugin "knowledge-commons@ddehart-plugins"...✔ Successfully installed plugin: knowledge-commons@ddehart-plugins (scope: user)
+  Installing plugin "knowledge-commons@ddehart-plugins"...✔ Successfully installed plugin: knowledge-commons@ddehart-plugins (scope: project)
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+  ✔ Successfully updated marketplace: ddehart-plugins
+  Checking for updates for plugin "knowledge-commons@ddehart-plugins"…
+  ✔ knowledge-commons is already at the latest version (0.10.2).
+  project d/proj 0.10.2
+  user  0.10.2
+    ... (53 more lines)
+
+⏺ That result doesn't settle it: the installs landed on 0.10.2 straight away. I'll set both installs back to 0.9.1 in the throwaway config and run the update again.
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj2 && export CLAUDE_CONFIG_DIR=$PWD/../cfg && cat > ../scopes.py <<'E'
+import json,sys
+f='../cfg/plugins/installed_plugins.json'; d=json.load(open(f)); L=d['plugins']['knowledge-commons@ddehart-plugins']
+if 'old' in sys.argv:
+    for x in L: x['version']='0.9.1'; x['installPath']=x['installPath'].replace('0.10.2','0.9.1')
+    json.dump(d,open(f,'w'))
+print([(x['scope'],x.get('projectPath','')[-5:],x['version']) for x in L])
+E
+ls ../cfg/plugins/cache/ddehart-plugins/knowledge-commons; python3 ../scopes.py old; claude plugin update knowledge-commons@ddehart-plugins; python3 ../scopes.py)
+  ⎿  
+  0.10.2
+0.9.1
+[('project', '/proj', '0.9.1'), ('user', '', '0.9.1'), ('project', 'proj2', '0.9.1')]
+Checking for updates for plugin "knowledge-commons@ddehart-plugins"…
+✔ Plugin "knowledge-commons" updated from 0.9.1 to 0.10.2 for scope project (/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj2). Restart to apply changes.
+[('project', '/proj', '0.9.1'), ('user', '', '0.9.1'), ('project', 'proj2', '0...
+
+⏺ Bash(grep -n "development copy\|--proto" plugins/knowledge-commons/scripts/check-version.sh; grep -n "Exit 0, current\|report that and stop" plugins/knowledge-commons/skills/graph-patch/SKILL.md; grep -n "max-time" plugins/knowledge-commons/scripts/test-check-version.sh)
+  ⎿  
+  11:# Exit codes: 0 this install is the published version, or newer (a development copy);
+77:BODY="$(curl -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 5 --max-time 15 "$PUBLISHED_URL" 2>/dev/null)"
+88:  printf 'check-version: current — installed %s is newer than published %s (a development copy).\n' "$INSTALLED" "$PUBLISHED"
+56:report that and stop.
+71:- **Exit 0, current** — the log is the published one.
+103:if grep -q -x -F -e '--max-time' "$TMP/curl-args"; then pass "the req...
+
+⏺ Reportfindings(level: high
+      findings: []
+      display: {
+  "hidden_severities": [
+    "nit",
+    "pre_existing"
+  ],
+  "first_list": true,
+  "written_findings": [
+    {
+      "file": "plugins/knowledge-commons/scripts/check-version.sh",
+      "line": 88,
+      "short_summary": "A just-updated install is called \"a development copy\"",
+      "summary": "A user who updates within minutes of a release can be told their normal install is \"a development copy\". The script prints that whenever the installed version is higher than the fetched one, and GitHub can serve a cached older plugin.json for about five minutes. Fix: name both causes (an unreleased copy, or GitHub still serving the previous version).",
+      "failure_scenario": "0.11.0 is merged, the user updates to 0.11.0 and reruns /graph-patch while raw.githubusercontent.com still serves 0.10.2. The output says 0.11.0 is newer than published 0.10.2 (a development copy). Exit 0 is still right; only the explanation is wrong.",
+      "severity": "nit",
+      "category": "correctness"
+    },
+    {
+      "file": "plugins/knowledge-commons/skills/graph-patch/SKILL.md",
+      "line": 56,
+      "short_summary": "Missing-log stop happens before the version check",
+      "summary": "When the delta log is missing or empty, the run stops without saying whether the install is out of date. The stop comes before the new check, though a damaged or old install is the likely cause and updating is the likely remedy. Fix: run the check before that stop, or have the stop report the log status too.",
+      "failure_scenario": "A partly copied plugin install has no references/deltas.md. /graph-patch reports the missing log and stops, with no version information and no update steps, despite the rule that every reported result carries the log status.",
+      "severity": "nit",
+      "category": "correctness"
+    },
+    {
+      "file": "plugins/knowledge-commons/scripts/test-check-version.sh",
+      "line": 103,
+      "short_summary": "No test that the request is limited to HTTPS",
+      "summary": "Removing the HTTPS-only options from the curl call would leave every test passing. The request cases check only the URL and the time limit, not --proto and --proto-redir. Fix: assert both options appear in the recorded curl arguments.",
+      "failure_scenario": "A later edit drops --proto-redir '=https'. All cases still pass, and a redirect to plain HTTP would be followed, letting someone on the network supply the published version.",
+      "severity": "nit",
+      "category": "test-coverage"
+    }
+  ]
+})
+  ⎿  
+  No findings reported.
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 2 of 4 is in progress.
+
+⏺ Skill(skill: simplify)
+  ⎿  
+  Launching skill: simplify
+
+⏺ Bash(gh pr diff 88)
+  ⎿  
+⏺ Bash(sed -n 40,200p plugins/knowledge-commons/skills/graph-patch/SKILL.md; sed -n 296,350p plugins/knowledge-commons/skills/graph-patch/SKILL.md)
+  ⎿  
+⏺ Bash(for f in ~/devbox/.claude/skills/process/SKILL.md ~/projects/daily-briefing/.claude/skills/process/SKILL.md ~/projects/airbnb-prep/.claude/skills/process/SKILL.md ~/dev/commons/.claude/skills/knowledge-graph/SKILL.md; do echo "=== $f"; grep -n -i "graph-patch\|current log\|current delta" "$f" 2>&1; done; grep -rn -i "graph-patch" plugins/knowledge-commons/references/templates/knowledge-graph.md plugins/knowledge-commons/references/graph-conventions.md plugins/knowledge-commons/skills/conventions/SKILL.md plugins/knowledge-commons/skills/graph-init/SKILL.md | cut -c1-240)
+  ⎿  
+⏺ Bash(cat .github/workflows/claude.yml | head -60; cat .claude/settings.json; grep -n "test-\|check-wikilinks" -r docs/specs/*.md README.md CLAUDE.md | cut -c1-200 | head -30; bash --version | head -1; curl --version | head -1)
+  ⎿  
+  <persisted-output>
+  Output too large (34KB). Full output saved to: /home/derek/.claude/projects/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tool-results/bj3jubge4.txt
+  
+  Preview (first 2KB):
+  diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+    ... (24 more lines)
+
+  (216 lines)
+
+  (31 lines)
+
+  (71 lines)
+
+⏺ Reportfindings(level: high
+      findings: []
+      display: {
+  "hidden_severities": [
+    "nit",
+    "pre_existing"
+  ],
+  "first_list": false,
+  "written_findings": [
+    {
+      "file": "plugins/knowledge-commons/scripts/check-version.sh",
+      "line": 88,
+      "short_summary": "A just-updated install is called \"a development copy\"",
+      "summary": "A user who updates within minutes of a release can be told their normal install is \"a development copy\". The script prints that whenever the installed version is higher than the fetched one, and GitHub can serve a cached older plugin.json for about five minutes. Fix: name both causes (an unreleased copy, or GitHub still serving the previous version).",
+      "failure_scenario": "0.11.0 is merged, the user updates to 0.11.0 and reruns /graph-patch while raw.githubusercontent.com still serves 0.10.2. The output says 0.11.0 is newer than published 0.10.2 (a development copy). Exit 0 is still right; only the explanation is wrong.",
+      "severity": "nit",
+      "category": "correctness"
+    },
+    {
+      "file": "plugins/knowledge-commons/skills/graph-patch/SKILL.md",
+      "line": 56,
+      "short_summary": "Missing-log stop happens before the version check",
+      "summary": "When the delta log is missing or empty, the run stops without saying whether the install is out of date. The stop comes before the new check, though a damaged or old install is the likely cause and updating is the likely remedy. Fix: run the check before that stop, or have the stop report the log status too.",
+      "failure_scenario": "A partly copied plugin install has no references/deltas.md. /graph-patch reports the missing log and stops, with no version information and no update steps, despite the rule that every reported result carries the log status.",
+      "severity": "nit",
+      "category": "correctness"
+    },
+    {
+      "file": "plugins/knowledge-commons/scripts/test-check-version.sh",
+      "line": 103,
+      "short_summary": "No test that the request is limited to HTTPS",
+      "summary": "Removing the HTTPS-only options from the curl call would leave every test passing. The request cases check only the URL and the time limit, not --proto and --proto-redir. Fix: assert both options appear in the recorded curl arguments.",
+      "failure_scenario": "A later edit drops --proto-redir '=https'. All cases still pass, and a redirect to plain HTTP would be followed, letting someone on the network supply the published version.",
+      "severity": "nit",
+      "category": "test-coverage"
+    }
+  ]
+})
+  ⎿  
+  No findings reported.
+
+⏺ Bash(git diff origin/main...HEAD > /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/pr88.diff; wc -l /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/pr88.diff)
+  ⎿  
+  540 /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/pr88.diff
+
+⏺ The code review found no important issues. Next is the cleanup review, with four reviewers running in parallel.
+
+⏺ Agent(description: Reuse review of PR diff
+      subagent_type: Explore
+      prompt: Read-only cleanup review, REUSE angle only. Repo: /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 (checked out at the branch under review). The diff is at /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/pr88.diff ; read all of it. It adds an installed-versus-published version check (plugins/knowledge-commons/scripts/check-version.sh and its test) and wires it into the graph-patch skill. Flag new code that re-implements something the codebase already has: look at the sibling scripts in plugins/knowledge-commons/scripts, other plugins' scripts, and existing docs/rules. Name the existing helper to use instead. Don't hunt for bugs. Scripts here are deliberately self-contained single files, so weigh whether sharing would really help. Return only findings worth acting on, each with file, line, one-line summary, and the concrete cost; say "none" if there are none. Don't edit anything.)
+  ⎿  
+⏺ Agent(description: Simplification review of PR diff
+      subagent_type: Explore
+      prompt: Read-only cleanup review, SIMPLIFICATION angle only. Repo: /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 (checked out at the branch under review). The diff is at /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/pr88.diff ; read all of it. It adds an installed-versus-published version check (plugins/knowledge-commons/scripts/check-version.sh and its test) and wires it into plugins/knowledge-commons/skills/graph-patch/SKILL.md, which is a prompt an agent follows. Flag unnecessary complexity the diff adds: redundant or derivable state, copy-paste with slight variation, dead code, instructions in the skill stated more times than needed. Name the simpler form that does the same job without losing behavior. Scripts must stay compatible with bash 3.2 (macOS). In references/deltas.md, shipped entries are append-only and a superseding entry must restate the full end state by rule (.claude/rules/template-deltas.md), so don't flag that repetition. Don't hunt for bugs. Return only findings worth acting on, each with file, line, one-line summary, and the concrete cost; say "none" if there are none. Don't edit anything.)
+  ⎿  
+⏺ Agent(description: Efficiency review of PR diff
+      subagent_type: Explore
+      prompt: Read-only cleanup review, EFFICIENCY angle only. Repo: /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 (checked out at the branch under review). The diff is at /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/pr88.diff ; read all of it. It adds an installed-versus-published version check (plugins/knowledge-commons/scripts/check-version.sh and its test) and wires it into the graph-patch skill, which a person runs by hand about monthly. Flag wasted work the diff introduces: redundant computation, repeated I/O, blocking work that could be avoided, sequential steps that could be parallel. Name the cheaper alternative, and judge whether it matters at this frequency. Don't hunt for bugs. Return only findings worth acting on, each with file, line, one-line summary, and the concrete cost; say "none" if there are none. Don't edit anything.)
+  ⎿  
+⏺ Agent(description: Altitude review of PR diff
+      subagent_type: Explore
+      prompt: Read-only cleanup review, ALTITUDE angle only. Repo: /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 (checked out at the branch under review). The diff is at /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/pr88.diff ; read all of it, then docs/specs/knowledge-commons-patch-mechanism.md and plugins/knowledge-commons/skills/graph-patch/SKILL.md. Background: /graph-patch reads a delta log shipped inside the installed plugin; an out-of-date install reported "nothing pending" while newer fixes were published. The change adds a version check and makes the report carry its result. Fixed requirements: the skill must never update the plugin itself, must work for any user of the plugin, and must say so when it can't check. Judge whether the change fixes the cause at the right depth rather than patching a symptom: are there special cases layered where a simpler, more general change to the underlying mechanism would do? Name that change. Don't hunt for bugs. Return only findings worth acting on, each with file, line, one-line summary, and the concrete cost; say "none" if there are none. Don't edit anything.)
+  ⎿  
+Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a539583692b0e512d (internal ID - do not mention to user. Use SendMessage with to: 'a539583692b0e512d', summary: '<5-10 word recap>' to continue this agent.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_file: /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tasks/a539583692b0e512d.output
+Do NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.
+
+Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a84cb32a239b4c37a (internal ID - do not mention to user. Use SendMessage with to: 'a84cb32a239b4c37a', summary: '<5-10 word recap>' to continue this agent.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_file: /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tasks/a84cb32a239b4c37a.output
+Do NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.
+
+Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a57daa47ce295d053 (internal ID - do not mention to user. Use SendMessage with to: 'a57daa47ce295d053', summary: '<5-10 word recap>' to continue this agent.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_file: /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tasks/a57daa47ce295d053.output
+Do NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.
+
+Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: ace8d997c5fdb817d (internal ID - do not mention to user. Use SendMessage with to: 'ace8d997c5fdb817d', summary: '<5-10 word recap>' to continue this agent.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_file: /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tasks/ace8d997c5fdb817d.output
+Do NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.
+
+⏺ The four cleanup reviewers are still running. Once they report I'll apply what's worth fixing, then run the security review on the resulting code.
+
+⏺ The first reviewer found that the root README's "Updating" section leaves out the catalog refresh, so following it can leave you on an old version. I'll include that fix. Three reviewers are still running.
+
+> <task-notification>
+<task-id>a539583692b0e512d</task-id>
+<tool-use-id>toolu_01NFVpid7gykW1CVVezkuuDy</tool-use-id>
+<output-file>/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tasks/a539583692b0e512d.output</output-file>
+<status>completed</status>
+<summary>Agent "Reuse review of PR diff" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "a539583692b0e512d" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>107866</subagent_tokens><tool_uses>7</tool_uses><duration_ms>24559</duration_ms></usage>
+</task-notification>
+
+⏺ The efficiency reviewer found one small thing: run the version check before reading the 65 KB delta log, so stopping to update doesn't waste that read. I'll include it. Two reviewers are still running.
+
+> <task-notification>
+<task-id>a57daa47ce295d053</task-id>
+<tool-use-id>toolu_01KdYNUzKio4uU1jQZqhgSoj</tool-use-id>
+<output-file>/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tasks/a57daa47ce295d053.output</output-file>
+<status>completed</status>
+<summary>Agent "Efficiency review of PR diff" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "a57daa47ce295d053" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>97344</subagent_tokens><tool_uses>6</tool_uses><duration_ms>24794</duration_ms></usage>
+</task-notification>
+
+⏺ The simplification reviewer had three good points: the log-status rule is stated too many times, one example gives incomplete update steps, and the script's version parsing can be shorter. I'm waiting on the last reviewer before editing.
+
+> <task-notification>
+<task-id>a84cb32a239b4c37a</task-id>
+<tool-use-id>toolu_01XyZXkc5WwhQasfJLkhPMhM</tool-use-id>
+<output-file>/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tasks/a84cb32a239b4c37a.output</output-file>
+<status>completed</status>
+<summary>Agent "Simplification review of PR diff" finished</summary>
+<note>A task-notification fires each time this agent stops with no live background children of its own. The user can send it another message and resume it, so the same task-id may notify more than once.</note>
+<result>This agent's report was delivered to you as a message from "a84cb32a239b4c37a" (its SubagentHandback call). Read it there; it is not repeated here.
+</result>
+<usage><subagent_tokens>102376</subagent_tokens><tool_uses>3</tool_uses><duration_ms>30429</duration_ms></usage>
+</task-notification>
+
+⏺ All four have reported. What I'm doing with their findings:
+
+- **Applying:**
+  - Every stop goes through the report step, so the log-status rule is stated once.
+  - The template makes no claim about how `/graph-patch` works, so it can't go stale again.
+  - The check runs before the log is read.
+  - The script's version parsing gets shorter.
+  - The root README's update steps get the missing refresh.
+- **Not applying:** comparing delta ids instead of versions. You asked for a version comparison, and ids would miss releases that only change the skill or reword a delta. I will correct the reason the spec gives for that choice.
+
+I'll confirm the auto-update setting before mentioning it anywhere.
+
+⏺ Mcp  Ccd Turn  Update Plan(items: [
+  {
+    "content": "Run /code-review on the PR",
+    "status": "completed"
+  },
+  {
+    "content": "Apply /simplify fixes and retest",
+    "status": "in_progress"
+  },
+  {
+    "content": "Run /security-review on the result",
+    "status": "pending"
+  },
+  {
+    "content": "Push and update the PR",
+    "status": "pending"
+  }
+]
+      scope: continuation)
+  ⎿  
+Plan shown (4 steps).
+
+⏺ Bash(sed -n 100,104p plugins/meta-claude/skills/self-documentation/references/core-features.md; sed -n 118,136p README.md; curl -sS -m 15 https://code.claude.com/docs/en/discover-plugins.md | grep -n -i -A12 "auto-update" | head -60)
+  ⎿  
+  - **User roles**: Plugin users (discover/install), Developers (create/distribute), Team leaders (governance/catalogs)
+  - **Search in installed list**: Type to filter plugins by name or description in the Installed tab
+  - **Auto-updates**: Toggle per marketplace; official marketplaces auto-update by default
+  - **SHA pinning**: Pin plugins to specific git commit SHAs for exact version control; use `sha` field in marketplace entry for reproducible builds; useful for enterprise audit trails
+  - **Plugin settings.json support**: Plugins can ship settings.json for default configuration applied when plugin is enabled
+    ... (18 more lines)
+
+⏺ Bash(curl -sSL -m 15 -o /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/dp.md -w '%{http_code} %{size_download}\n' https://code.claude.com/docs/en/discover-plugins.md; grep -n -i "auto-update\|autoupdate\|automatically update" /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/dp.md | cut -c1-400; curl -sSL -m 15 https://code.claude.com/docs/llms.txt | grep -i plugin)
+  ⎿  
+  (58 lines)
+
+⏺ The docs confirm it: auto-update is set per marketplace in the `/plugin` Marketplaces tab. Applying the fixes now.
+
+⏺ Bash(cat > /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/edit2.py <<'EOF'
+import pathlib
+P=pathlib.Path('plugins/knowledge-commons')
+def sub(path, pairs):
+    p=pathlib.Path(path); t=p.read_text()
+    for a,b in pairs:
+        assert t.count(a)==1,(str(p),t.count(a),a[:80]); t=t.replace(a,b)
+    p.write_text(t)
+
+# --- the skill: check first, one exit (step 7), rule stated once
+s=P/'skills/graph-patch/SKILL.md'; t=s.read_text()
+a=t.index("Read the delta log at `${CLAUDE_PLUGIN_ROOT}"); b=t.index("## 2. Establish applied-patch state")
+t=t[:a]+'''### Check that the delta log is current
+
+The log this skill reads shipped inside the installed plugin. An install that is behind has a short log
+and finds nothing pending, however many fixes were published since. So before reading it, compare the
+installed version with the published one:
+
+```bash
+"${CLAUDE_PLUGIN_ROOT}/scripts/check-version.sh"
+```
+
+It takes no arguments, changes nothing, and prints one line. Keep its result as this run's **log
+status**, which the report (step 7) always carries:
+
+- **Exit 0, current** — the log lists everything published.
+- **Exit 1, behind** — fixes may exist that this log doesn't list. Tell the user now, before proposing
+  any delta, with both version numbers and the update steps in step 7, so they can stop and update first.
+  Unless they do, carry on with the log you have: its deltas are real, the list may just be short.
+- **Exit 2, or the check didn't run at all** (blocked, denied, missing) — whether the log is current is
+  unknown. Carry on, but never treat it as current, and don't work the published version out some other
+  way: the local marketplace copy in particular can be as old as the install.
+
+### Read the delta log
+
+Read `${CLAUDE_PLUGIN_ROOT}/references/deltas.md`. If it is missing or empty, report that (step 7) and
+stop.
+
+'''+t[b:]
+s.write_text(t)
+sub(s,[
+("set, and report which of three cases it hit:\n","set. The second and third cases below apply nothing: go straight to the report (step 7) and stop there.\n"),
+("- **Found but already in `applied:`** → say so and stop. Nothing to do; do not re-apply.",
+ "- **Found but already in `applied:`** → report that. Nothing to do; do not re-apply."),
+("- **Not in the log at all** → say *\"no delta with that id exists\"* and stop. **Never fall through to",
+ "- **Not in the log at all** → report that *no delta with that id exists*. **Never fall through to"),
+("""  id you looked for, and give the log status: on a log that is behind or unchecked, the likely reason is
+  that the id is newer than this install.
+""","""  id you looked for. If the log is behind or unchecked, the likely reason is that the id is newer than
+  this install.
+"""),
+("""If nothing is pending, say so and stop. When the log is current that is a clean, common outcome. State
+it as "no pending deltas" together with the log status from step 1, and still report anything out of
+scope.
+""","""If nothing is pending, skip to the report (step 7). When the log is current that is a clean, common
+outcome.
+"""),
+("""State, plainly:
+
+- The **log status** from step 1, first, and beside the pending result below: current; behind, with both
+  versions and the update steps; or not checked, with the reason. Behind or unchecked, never call the
+  project up to date.
+- Which""","""Every run that got past the config check in step 1 ends here, including one that applied nothing.
+
+**Open with the result and the log status (step 1) in the same sentence.** "No pending deltas" on its
+own is a claim about everything published, and only a current log supports it. Otherwise:
+
+- Behind: *"No pending deltas in the installed log (0.9.1), but 0.10.2 is published, so this log may be
+  missing fixes."* Then give the update steps below.
+- Unknown: *"No pending deltas in the installed log (0.10.2). I couldn't check for a newer version
+  (the request failed), so this log may be out of date."*
+
+The update steps are for the user to run, from this project's directory. Both commands are needed:
+without the first, the second can report an old version as the latest. (A marketplace added under
+another name uses that name.)
+
+```bash
+claude plugin marketplace update ddehart-plugins
+claude plugin update knowledge-commons@ddehart-plugins
+```
+
+Then restart Claude Code and run `/graph-patch` again; until the restart the session keeps reading the
+old log. To keep this from recurring, the user can turn on auto-update for the marketplace, in the
+Marketplaces tab of `/plugin`.
+
+Then state, plainly, whichever of these apply:
+
+- Which"""),
+("- What remains **pending** after this run, in the installed log.\n","- What remains **pending** after this run.\n"),
+("""- **Never report "nothing pending" without the log status.** An out-of-date log finds nothing pending
+  precisely because it is out of date.
+- **Never update the plugin.** Say it is behind and how to update; the user does it.
+""","""- **Never report "nothing pending" without the log status.**
+- **Never update the plugin**, or refresh its marketplace, even if asked to apply everything. Which
+  version a project runs is the user's to change.
+"""),
+])
+
+# --- the template and its delta: make no claim about how /graph-patch works
+sub(P/'references/templates/process.md',[
+("""looking for. `/graph-patch` reads the log of the installed plugin and checks whether that install is the
+published version; let it answer.
+""","looking for. Let `/graph-patch` answer.\n"),
+("""*"This graph may have template patches pending; `/graph-patch` will say whether any apply, and whether
+the installed plugin is too old to know."*
+""","""*"This graph may have template patches pending; `/graph-patch` will say whether any apply."*
+"""),
+])
+sub(P/'references/deltas.md',[
+("# Superseded (0.11.0) by report-patch-check-log-status:","# Superseded (0.11.0) by report-patch-check-no-currency-claim:"),
+("- id: report-patch-check-log-status\n","- id: report-patch-check-no-currency-claim\n"),
+("""    claim corrected, so a graph that applied that delta needs only the claim changed.""",
+ """    claim removed, so a graph that applied that delta needs only that claim taken out."""),
+("""path to the plugin. (b) Describe /graph-patch as reading the log of the installed plugin and
+    checking whether that install is the published version. Remove any statement, in the section's prose
+    or in its sample suggestion line, that /graph-patch always reads the current or latest log, or that
+    its answer is authoritative without that check. A section that only says to suggest /graph-patch and
+    let it answer, with no such statement, needs no change on this point. (c)""",
+"""path to the plugin. (b) Remove any statement, in the section's prose or in its sample suggestion
+    line, about which log /graph-patch reads, how current that log is, or how authoritative its answer
+    is. Saying to suggest /graph-patch and let it answer is enough; don't replace the old claim with a
+    description of how /graph-patch checks itself. (c)"""),
+("""    /graph-patch compares its install with the published version and says when it is behind or could not
+    check, which is what this line may now promise. The claim matters here because this line is what a
+    reader has in mind when the answer comes back: told the log is always current, they read "nothing
+    pending" as final. Points""","""    /graph-patch compares its install with the published version and says when it is behind or could not
+    check. The claim matters because this line is what a reader has in mind when the answer comes back:
+    told the log is always current, they read "nothing pending" as final. It is removed rather than
+    corrected because a project-owned file that describes how a plugin skill works goes stale when the
+    skill changes, and each correction costs every graph another approval. Points"""),
+("""    log)? The section FAILS if it says, as a current instruction or in its sample suggestion line, that
+    /graph-patch reads the current, latest, or up-to-date delta log, or that its answer is authoritative,
+    unless the same passage says that /graph-patch checks whether the install is out of date. A section
+    that names /graph-patch and makes no claim about how current its log is passes.
+""","""    log)? The section FAILS if it says, as a current instruction or in its sample suggestion line, that
+    /graph-patch reads the current, latest, or up-to-date delta log, or that its answer is authoritative.
+    A section that names /graph-patch and makes no claim about how current its log is passes, and so does
+    one that says its answer depends on the installed version.
+"""),
+])
+
+# --- script: functions print, no global
+sub(P/'scripts/check-version.sh',[
+("# Sets VERSION from the text of a plugin.json.","# Prints the version in the text of a plugin.json."),
+("changed) is not something to compare. The offending text is never printed, since\n# on the published side it came off the network.\nVERSION=\"\"\n",
+ "changed) is not something to compare. The offending text is never printed, since\n# on the published side it came off the network.\n"),
+("""  VERSION="$v"
+""","""  printf '%s' "$v"
+"""),
+("""read_version "$(< "$MANIFEST")" || unknown "no single X.Y.Z version in $MANIFEST"
+INSTALLED="$VERSION"
+""","""INSTALLED="$(read_version "$(< "$MANIFEST")")" || unknown "no single X.Y.Z version in $MANIFEST"
+"""),
+(""""$PUBLISHED_URL" 2>/dev/null)"
+rc=$?
+[ "$rc" -eq 0 ] || unknown "could not fetch $PUBLISHED_URL (curl exit $rc)"
+read_version "$BODY" || unknown "no single X.Y.Z version in the reply from $PUBLISHED_URL"
+PUBLISHED="$VERSION"
+""",""""$PUBLISHED_URL" 2>/dev/null)" ||
+  unknown "could not fetch $PUBLISHED_URL (curl exit $?)"
+PUBLISHED="$(read_version "$BODY")" || unknown "no single X.Y.Z version in the reply from $PUBLISHED_URL"
+"""),
+])
+
+# --- docs
+sub('README.md',[("""## Updating
+
+```bash
+""","""## Updating
+
+Refresh the marketplace first. Without that, an update can call an old version the latest.
+
+```bash
+/plugin marketplace update ddehart-plugins
+""")])
+sub(P/'README.md',[
+("""the install is behind, or the check can't run, the report says so beside its result. It never updates the
+plugin. To update, run both of these from the project, then restart Claude Code; without the first, the
+second can call an old version the latest:
+""","""the install is behind, or the check can't run, the report says so beside its result. It never updates the
+plugin. To update, run both of these from the project, then restart Claude Code; without the first, the
+second can call an old version the latest. Or turn on auto-update for the marketplace, in the Marketplaces
+tab of `/plugin`.
+""")])
+sub('docs/specs/knowledge-commons-patch-mechanism.md',[
+("""- *Version, not delta ids.* An install can be behind with no new deltas, and the report then warns for
+  nothing. Comparing ids would mean reading a downloaded log into the session, for a warning whose
+  remedy is the same update.
+""","""- *Version, not delta ids.* An install can be behind with no new deltas (0.10.1 and 0.10.2 added none),
+  so the report can only say the log *may* be missing fixes. Comparing the ids in the two logs would be
+  exact about new entries, but would call an install current when a release reworded an entry or changed
+  this skill, as 0.8.1 and 0.9.1 did. The remedy is the same update either way. Revisit if the warning
+  proves noisy enough to be ignored.
+- *One exit.* Step 3's stops used to end the run before the report, so anything every run must say had to
+  be repeated at each. They now go to step 7, which states the rule once.
+"""),
+("""- *The template.* Its report step said `/graph-patch` "always reads the current log". It now says what
+  the skill does, with `report-patch-check-log-status` superseding `step10-pending-patches` (D24).
+""","""- *The template.* Its report step said `/graph-patch` "always reads the current log". It now makes no
+  claim about the log: a project-owned file that describes how a plugin skill works goes stale when the
+  skill changes. `report-patch-check-no-currency-claim` supersedes `step10-pending-patches` (D24).
+"""),
+])
+EOF
+git log --format='%h %s' -25 -- plugins/knowledge-commons/references/deltas.md | cat; git show --stat affcfce | head -20; git log --format='%h %s' --grep='0\.8\.1\|0\.9\.1' | cat)
+  ⎿  
+  (32 lines)
+
+⏺ Bash(for c in 8950a6d 953dc9e ca642bc 16ccead; do git show $c:plugins/knowledge-commons/.claude-plugin/plugin.json | grep '"version"'; done
+E=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/edit2.py
+sed -i 's/no-currency-claim/no-log-claim/g' $E && python3 $E && git diff --stat && git diff --check
+python3 - <<'P'
+import yaml,json
+t=open('plugins/knowledge-commons/references/deltas.md').read()
+d=yaml.safe_load(t.split('```yaml\n')[1].split('\n```')[0]); print(len(d),d[-1]['id'],d[-1]['supersedes'])
+P
+grep -rn "log-status" plugins docs README.md; cd plugins/knowledge-commons/scripts; ./test-check-version.sh | tail -3; ./check-version.sh; CURL_HOME=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/nonet ./check-version.sh; echo $?)
+  ⎿  
+⏺ Bash(sed -n 38,95p plugins/knowledge-commons/skills/graph-patch/SKILL.md; sed -n 140,175p plugins/knowledge-commons/skills/graph-patch/SKILL.md; grep -n "## 7. Report" -A58 plugins/knowledge-commons/skills/graph-patch/SKILL.md; sed -n 412,440p plugins/knowledge-commons/references/templates/process.md)
+  ⎿  
+    "version": "0.8.1",
+    "version": "0.9.1",
+    "version": "0.10.1",
+    "version": "0.10.2",
+   README.md                                          |  3 +
+    ... (15 more lines)
+
+  (182 lines)
+
+⏺ Bash(python3 - <<'E'
+p='plugins/knowledge-commons/skills/graph-patch/SKILL.md'; t=open(p).read()
+for a,b in [("Every run that got past the config check in step 1 ends here, including one that applied nothing.","Every run that got past the config check in step 1 reports here, including one that applied nothing."),
+ ("set. The second and third cases below apply nothing: go straight to the report (step 7) and stop there.","set. The second and third cases below apply nothing: go straight to the report (step 7).")]:
+    assert t.count(a)==1; t=t.replace(a,b)
+open(p,'w').write(t)
+E
+S=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad
+cp plugins/knowledge-commons/skills/graph-patch/SKILL.md $S/plugin-old/skills/graph-patch/SKILL.md
+cp plugins/knowledge-commons/scripts/check-version.sh $S/plugin-old/scripts/check-version.sh
+grep '"version"' $S/plugin-old/.claude-plugin/plugin.json)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/demo && claude -p "/knowledge-commons:graph-patch" --plugin-dir ../plugin-old --model sonnet)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/demo && CURL_HOME=$PWD/../nonet claude -p "/knowledge-commons:graph-patch" --plugin-dir ../plugin-old --model sonnet)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/demo && claude -p "/knowledge-commons:graph-patch report-wrapped-link-check" --plugin-dir ../plugin-old --model sonnet; git -C . status --short 2>/dev/null | head; cat .commons.yml | wc -c)
+  ⎿  
+    "version": "0.9.1",
+
+  Nothing is pending in the installed log, but that log is out of date, so this isn't a clean bill of health.
+  
+  **Log status: behind.** The installed knowledge-commons plugin is 0.9.1 and 0.10.2 is published. Fixes added since 0.9.1 aren't in the log I read. One of them is visible: a comment in the log mentions a 0.11.0 delta, `report-patch-check-log-status`, that the log doesn't contain. To update, run these from this project's directory:
+  
+  ```bash
+    ... (14 more lines)
+
+  There are no pending deltas in the installed log (0.9.1), but I couldn't check whether it's current. The version check failed with curl exit 7, so I can't tell if a newer plugin version is published. Treat this log as possibly out of date.
+  
+  The log has 16 deltas: 13 for `process` and 3 for `knowledge-graph`. Every id is already in the matching `applied:` list in `.commons.yml`:
+  - **`process`:** all 13 are stamped.
+  - **`knowledge-graph`:** all 3 are stamped.
+    ... (14 more lines)
+
+  **No delta with the id `report-wrapped-link-check` exists in the installed log, so I applied nothing.** I didn't treat that as "nothing pending." The installed log is behind, so the id is probably newer than this install.
+  
+  **Log status:** `check-version.sh` exited 1 (behind). The installed plugin is 0.9.1 and 0.10.2 is published, so this log may be missing fixes. The log has 16 entries, and none of them mentions wrapped links.
+  
+  **What I checked**
+    ... (17 more lines)
+
+⏺ All three runs report correctly, including the unknown-id stop. I'll commit, then run the security review on the final code.
+
+⏺ Bash(for t in test-check-version test-check-wikilinks test-scan-secrets; do (cd plugins/knowledge-commons/scripts && ./$t.sh >/dev/null 2>&1; echo "$t $?"); done
+git diff --check; git add README.md docs/specs/knowledge-commons-patch-mechanism.md plugins/knowledge-commons/README.md plugins/knowledge-commons/references/deltas.md plugins/knowledge-commons/references/templates/process.md plugins/knowledge-commons/scripts/check-version.sh plugins/knowledge-commons/skills/graph-patch/SKILL.md && git commit -q -F - <<'EOF'
+refactor(knowledge-commons): state the log status once and drop the template's log claim
+
+From the cleanup review of the previous commit:
+
+- graph-patch: every stop after the config check goes through the report step, so
+  the log-status rule and the update steps are written once. The check runs before
+  the delta log is read.
+- The process template makes no claim about which log /graph-patch reads, instead of
+  a corrected one that would go stale with the next change to the skill. The new,
+  unreleased delta is reworded and renamed report-patch-check-no-log-claim.
+- check-version.sh: read_version prints its result instead of setting a global.
+- Update instructions refresh the marketplace first, in the root README too, and
+  mention the marketplace's auto-update setting.
+- Spec D25 gives the real reason for comparing versions rather than delta ids.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -2; git status --short)
+  ⎿  
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+⏺ Skill(skill: security-review)
+  ⎿  
+  test-check-version 0
+  test-check-wikilinks 0
+  test-scan-secrets 0
+  5c9b474 refactor(knowledge-commons): state the log status once and drop the template's log claim
+  81b71f1 fix(knowledge-commons): say when graph-patch reads an out-of-date delta log (0.11.0)
+
+Plan updated: step 3 of 4 is in progress.
+
+  Launching skill: security-review
+
+⏺ Agent(description: Security review of the PR
+      subagent_type: Explore
+      prompt: |
+  You are a senior security engineer doing a focused, read-only security review of a branch. Repo: /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 (checked out at the branch). The full diff is at /home/derek/.claude/projects/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tool-results/bvatmw1aq.txt ; read all of it, then plugins/knowledge-commons/scripts/check-version.sh and plugins/knowledge-commons/skills/graph-patch/SKILL.md in full, and the sibling scripts check-wikilinks.sh and scan-secrets.sh for the repo's patterns.
+  
+  What it does: check-version.sh fetches a plugin.json over HTTPS with curl, extracts a version, compares it numerically in bash with the installed one, and prints one line that an AI agent reads. The skill then tells the user which update commands to run and forbids the agent from running them.
+  
+  Objective: identify only HIGH-CONFIDENCE (over 80%) vulnerabilities newly added by this PR with real exploitation potential. Look especially at: whether bytes from the network can reach bash arithmetic evaluation (array-subscript injection), a command, a path, or the agent's context without validation; regex anchoring with embedded newlines; curl protocol and redirect handling and certificate validation; quoting; temp-file handling in the test; secrets or personal data in the diff (the repo is public); whether the change could lead an agent to run something from downloaded content.
+  
+  Do not report: denial of service or resource exhaustion; rate limiting; secrets on disk; missing hardening without a concrete vulnerability; theoretical races; outdated dependencies; unit-test-only files; log spoofing; path-only SSRF; user content in AI prompts; regex injection or regex DoS; issues in markdown documentation; anything that needs control of environment variables or CLI flags; shell command injection without a concrete untrusted-input path. Only HIGH and MEDIUM findings.
+  
+  For each finding give file, line, severity, category, description, exploit scenario, fix, and a 1-10 confidence. If there are none, say so and list in a few lines what you checked and why each is safe. Edit nothing and run nothing that changes state.)
+  ⎿  
+Async agent launched successfully. (This tool result is internal metadata — never quote or paste any part of it, including the agentId below, into a user-facing reply.)
+agentId: a49d2e6c5e3ab4f87 (internal ID - do not mention to user. Use SendMessage with to: 'a49d2e6c5e3ab4f87', summary: '<5-10 word recap>' to continue this agent.)
+The agent is working in the background. You will be notified automatically when it completes. You know nothing about its results until that notification arrives — do not report, assume, or predict them; continue other work or respond to the user in the meantime.
+Do not duplicate this agent's work — avoid working with the same files or topics it is using.
+output_file: /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tasks/a49d2e6c5e3ab4f87.output
+Do NOT Read or tail this file via the shell tool — it is the full subagent JSONL transcript and reading it will overflow your context. If the user asks for progress, say the agent is still running; you'll get a completion notification.
+
+⏺ The cleanup fixes are committed locally. An independent security reviewer is now checking the final code; once it reports, I'll push and update the PR.
+
+⏺ No vulnerabilities found. The reviewer did notice that a malformed version containing a non-ASCII digit would be read as "current" instead of "couldn't check". That's the exact failure this script exists to prevent, so I'm fixing it, starting with a test that fails.
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 4 of 4 is in progress.
+
+⏺ Bash(python3 - <<'E'
+p='plugins/knowledge-commons/scripts/test-check-version.sh'; t=open(p).read()
+a="published '{\"version\": \"0.10.2\", \"engine\""
+assert t.count(a)==1
+t=t.replace(a,"""# In a UTF-8 locale [0-9] also matches digits that bash arithmetic then rejects.
+for loc in C.UTF-8 en_US.UTF-8; do
+  published "$(manifest '²0.2.3')"
+  OUT="$(LC_ALL=$loc PATH="$TMP/bin:$PATH" "$PLUGIN/scripts/check-version.sh" 2>&1)"; RC=$?
+  want "a digit outside 0-9 ($loc)" 2 "UNKNOWN"
+done
+"""+a); open(p,'w').write(t)
+E
+cd plugins/knowledge-commons/scripts; echo before; ./test-check-version.sh 2>&1 | grep "outside"
+python3 - <<'E'
+p='check-version.sh'; t=open(p).read()
+a="set -uo pipefail\n"; assert t.count(a)==1
+t=t.replace(a,a+"LC_ALL=C   # so [0-9] below means exactly those ten characters\n"); open(p,'w').write(t)
+E
+echo after; ./test-check-version.sh 2>&1 | grep "outside\|case"; ./check-version.sh; locale -a | grep -i utf)
+  ⎿  
+  before
+    ok    — a digit outside 0-9 (C.UTF-8)
+    FAIL  — a digit outside 0-9 (en_US.UTF-8) (wanted exit 2, got 0): /tmp/tmp.GNvaRJAFDY/plugin copy/scripts/check-version.sh: line 62: ((: 10#0 < 10#: invalid integer constant (error token is "10#")
+  after
+    ok    — a digit outside 0-9 (C.UTF-8)
+    ok    — a digit outside 0-9 (en_US.UTF-8)
+  all cases passed
+  check-version: current — installed 0.11.0 is newer than published 0.10.2 (a development copy).
+  C.utf8
+  en_US.utf8
+
+⏺ The test failed before the fix and passes after it. Committing, pushing, and updating the PR description.
+
+⏺ Bash(cd /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 && git add plugins/knowledge-commons/scripts/check-version.sh plugins/knowledge-commons/scripts/test-check-version.sh && git commit -q -F - <<'EOF'
+fix(knowledge-commons): read an odd published version as unknown, not current
+
+In a UTF-8 locale [0-9] also matches digits outside ASCII. Such a version passed the
+X.Y.Z test, bash arithmetic rejected it, and the script fell through to "current".
+Run the script in the C locale. Found by the security review.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+EOF
+git push -q && git status -sb | head -3 && gh pr view 88 --json body -q .body > /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/body.md)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad && python3 - <<'E'
+t=open('body.md').read()
+def r(a,b):
+    global t
+    assert t.count(a)==1,a[:60]; t=t.replace(a,b)
+r("runs it right after locating the log and puts the result beside every outcome, including the early stops.","runs it before reading the log. Every stop now goes through the report step, which puts the result beside the outcome.")
+r('Reworded, with delta `report-patch-check-log-status` for existing graphs.','That claim is removed, not corrected, so it can\'t go stale again. Delta `report-patch-check-no-log-claim` does the same for existing graphs.')
+r("So the report gives both commands, and the check doesn't use the local marketplace copy.","So the report gives both commands, and the check doesn't use the local marketplace copy. The root README's update section gets the missing refresh too.")
+i=t.index("Two end-to-end `claude -p` runs"); j=t.index("## Limits")
+t=t[:i]+'''Three end-to-end `claude -p` runs of the final skill, in a scratch project with every id in the old log already applied. The plugin copy was marked 0.9.1 and held the 16-delta log.
+
+- **Behind:** "Nothing is pending in the installed log, but that log is out of date… 0.9.1 and 0.10.2 is published", plus the update steps, which it did not run.
+- **Can't check** (curl pointed at a dead proxy): "There are no pending deltas in the installed log (0.9.1), but I couldn't check whether it's current."
+- **Asked for a delta the old log lacks:** says no such id exists, that the install is behind, and that the id is probably newer.
+
+All three script test suites pass. `test-check-version.sh` fails as it should when versions are compared as text, when a failed download is ignored, and when a version with non-ASCII digits is accepted. The new delta has not been applied to a live graph yet.
+
+## Reviews
+
+- `/code-review`: no important issues.
+- `/simplify`: applied in the second commit. Not applied: comparing delta ids instead of versions, for the reason given in D25.
+- `/security-review`: no vulnerabilities. It did find that a published version with a non-ASCII digit was read as current; fixed in the third commit, with a test.
+
+'''+t[j:]
+open('body.md','w').write(t)
+E
+cd - >/dev/null; gh pr edit 88 --body-file /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/body.md; gh pr view 88 --json mergeable,mergeStateStatus,commits,body -q '.mergeable, .mergeStateStatus, (.commits|length), .body' | head -30)
+  ⎿  
+  ## fix/graph-patch-stale-install...origin/fix/graph-patch-stale-install
+hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/ddehart/claude-code-plugins/pull/88 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--tim...
+
+  (37 lines)
+
+⏺ Mcp  Ccd Turn  Wrap Up(recap: All three reviews are done and their fixes are pushed to the open PR. /code-review found nothing important, and /security-review found no vulnerabilities. The /graph-patch fix is ready to merge, though its new delta hasn't been applied to a live graph.
+      ask: Merge the pull request?
+      actions: [
+  {
+    "action": "merge"
+  },
+  {
+    "label": "Not yet"
+  }
+])
+  ⎿  
+Shown in the next-step box. Your closing message is your answer to the user: write it now, in full, as the last thing you say this turn. The box shows your question here, but someone following this session over Remote Control may see no box, so end the message with the question and its choices too, in one short sentence.
+
+⏺ All three reviews are done, and [ddehart/claude-code-plugins#88](https://github.com/ddehart/claude-code-plugins/pull/88) is ready to merge. The fixes from them are pushed, and GitHub shows no conflicts.
+
+- **`/code-review`:** found no important issues.
+- **`/security-review`:** found no vulnerabilities. It did turn up one bug: a malformed published version containing a non-ASCII digit was read as "current" instead of "couldn't check". That's fixed, with a test that failed before the fix.
+- **`/simplify`:** led to these changes:
+  - **One report step:** every time `/graph-patch` stops early, it now goes through the same report, so the "is this log current?" rule is written once. The version check also runs before the log is read.
+  - **Template wording:** the `process` template no longer describes which log `/graph-patch` reads, so that line can't go stale again. The delta that carries this to existing graphs is now called `report-patch-check-no-log-claim`.
+  - **Update instructions:** the root README also left out the marketplace refresh, so I added it. The skill's report and the plugin README now mention that you can turn on auto-update for the marketplace, in the Marketplaces tab of `/plugin`.
+
+**One suggestion I didn't take:** comparing the delta lists instead of version numbers. The report could then name the missing fixes, but it would miss releases that only reword a delta or change the skill. The cost of comparing versions is that the report sometimes warns when no delta is actually missing. The spec records this reasoning.
+
+After these changes I reran the skill three ways: install behind, check unable to connect, and a delta the old log doesn't have. Each report was correct. All three script test suites pass on the final code. The new delta still hasn't been applied to a live graph.
+
+Do you want to merge the PR now, or not yet?
+
+> please merge and test
+
+⏺ Mcp  Ccd Turn  Update Plan(scope: continuation
+      items: [
+  {
+    "content": "Merge the pull request",
+    "status": "in_progress"
+  },
+  {
+    "content": "Check the published version is live",
+    "status": "pending"
+  },
+  {
+    "content": "Install the published plugin in a scratch config",
+    "status": "pending"
+  },
+  {
+    "content": "Run the skill from the published install",
+    "status": "pending"
+  }
+])
+  ⎿  
+Plan shown (4 steps).
+
+⏺ Bash(gh pr list --base fix/graph-patch-stale-install --state open; gh pr view 88 --json state,mergeable,mergeStateStatus,headRefOid -q '.state+" "+.mergeable+" "+.mergeStateStatus+" "+.headRefOid'; git rev-parse HEAD)
+  ⎿  
+  hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:
+    gh event listen --resource https://github.com/ddehart/claude-code-plugins/pull/88 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1
+  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.
+  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it the...
+
+⏺ Nothing is stacked on this PR, and its head matches local. Squash-merging to match the repo's history.
+
+⏺ Bash(gh pr merge 88 --squash --delete-branch --match-head-commit 22a6cf9fd6c420a8d4a08df3b1d4b4c2a2bbf551)
+  ⎿  
+⏺ Bash(gh pr view 88 --json state,mergeCommit -q '.state+" "+.mergeCommit.oid'; git fetch -q origin main && git log --oneline -1 origin/main; git show origin/main:plugins/knowledge-commons/.claude-plugin/plugin.json | grep '"version"')
+  ⎿  
+  ! Branch fix/graph-patch-stale-install is checked out in the current worktree (/home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601); skipping local delete
+    To finish cleanup, first navigate out of the worktree, then run:
+    git worktree remove /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601 && git branch -D fix/graph-patch-stale-install
+
+  MERGED 6477c3c134f5209f7bd621e29d0d27c1b7aa334d
+  6477c3c fix(knowledge-commons): say when graph-patch reads an out-of-date delta log (0.11.0) (#88)
+    "version": "0.11.0",
+
+⏺ Merged as `6477c3c`, and `main` is at 0.11.0. Now testing what users actually get: the published file, then a real install from the marketplace.
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 2 of 4 is in progress.
+
+⏺ Bash(curl -fsS -m 15 https://raw.githubusercontent.com/ddehart/claude-code-plugins/HEAD/plugins/knowledge-commons/.claude-plugin/plugin.json | grep '"version"'; date +%T)
+  ⎿  
+    "version": "0.11.0",
+  16:44:36
+
+⏺ GitHub already serves 0.11.0. Next I'll run the documented update steps in the throwaway config, where installs are still at 0.10.2.
+
+⏺ Mcp  Ccd Turn  Update Plan(advance: True)
+  ⎿  
+Plan updated: step 3 of 4 is in progress.
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj2 && export CLAUDE_CONFIG_DIR=$PWD/../cfg && python3 ../scopes.py && claude plugin marketplace update ddehart-plugins | tail -1)
+  ⎿  
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj2 && export CLAUDE_CONFIG_DIR=$PWD/../cfg && claude plugin update knowledge-commons@ddehart-plugins; python3 ../scopes.py; ls ../cfg/plugins/cache/ddehart-plugins/knowledge-commons)
+  ⎿  
+  [('project', '/proj', '0.9.1'), ('user', '', '0.9.1'), ('project', 'proj2', '0.10.2')]
+  ✔ Successfully updated marketplace: ddehart-plugins
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+  Checking for updates for plugin "knowledge-commons@ddehart-plugins"…
+✔ Plugin "knowledge-commons" updated from 0.10.2 to 0.11.0 for scope project (/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/proj2). Restart to apply changes.
+[('project', '/proj', '0.9.1'), ('user', '', '0.9.1'), ('project', 'proj2', '0.11.0')]
+0.10.2
+0.11.0
+0.9.1
+Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/wo...
+
+⏺ Bash(S=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad; P=$S/cfg/plugins/cache/ddehart-plugins/knowledge-commons/0.11.0
+"$P/scripts/check-version.sh"; echo "exit $?"
+CURL_HOME=$S/nonet "$P/scripts/check-version.sh"; echo "exit $?"
+rm -rf $S/plugin-1002 && cp -r $S/cfg/plugins/cache/ddehart-plugins/knowledge-commons/0.10.2 $S/plugin-1002 && cp "$P/scripts/check-version.sh" $S/plugin-1002/scripts/ && "$S/plugin-1002/scripts/check-version.sh"; echo "exit $?"
+(cd "$P/scripts" && ./test-check-version.sh | tail -1)
+rm -rf $S/demo2 && cp -r $S/demo $S/demo2 && ls -A $S/demo2)
+  ⎿  
+  check-version: current — installed 0.11.0 is the published version.
+  exit 0
+  check-version: UNKNOWN — installed 0.11.0, published version not determined: could not fetch https://raw.githubusercontent.com/ddehart/claude-code-plugins/HEAD/plugins/knowledge-commons/.claude-plugin/plugin.json (curl exit 7). This install may be out of date.
+  exit 2
+  check-version: BEHIND — installed 0.10.2, published 0.11.0.
+  exit 1
+  all cases passed
+  .claude
+  .commons.yml
+
+⏺ Bash(cd /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/demo2 && claude -p "/knowledge-commons:graph-patch
+
+(Test run with no one to answer: for every delta you would propose, show the proposal and treat my answer as skip.)" --plugin-dir ../cfg/plugins/cache/ddehart-plugins/knowledge-commons/0.11.0 --model sonnet > ../published-run.txt 2>&1; echo "exit $?"; cmp .commons.yml ../demo/.commons.yml && echo "commons unchanged"; diff -rq .claude ../demo/.claude && echo "skills unchanged")
+  ⎿  
+  exit 0
+  .commons.yml ../demo/.commons.yml differ: byte 104, line 7
+  skills unchanged
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+⏺ Bash(S=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad; diff $S/demo/.commons.yml $S/demo2/.commons.yml; grep -n -i "log status\|current\|0\.11\|pending\|satisf\|skip\|stamp\|commons.yml" $S/published-run.txt | cut -c1-260)
+  ⎿  
+  7,8c7,8
+  <     template-version: 0.9.0
+  <     applied: [step4-explicit-negative, step8-collect-nonreporting, step9-stamp-gate, step11-pull-target, step10-pending-patches, step10-entity-type-gap, preserve-stage, resolve-orphaned-synthesis, extract-from-raw, synthesis-in-plan, synthesis-write, step10-entity-type-gap-direct-edit, preserve-plugin-files-by-skill]
+  ---
+  >     template-version: 0.11.0
+    ... (15 more lines)
+
+⏺ Bash(sed -n 1,20p /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/published-run.txt)
+  ⎿  
+  (20 lines)
+
+⏺ Mcp  Ccd Turn  Wrap Up(recap: PR #88 is merged and knowledge-commons 0.11.0 is published. The published plugin works end to end: update steps, all three version-check outcomes, and a full /graph-patch run. Your real installs are still on older versions.
+      ask: Remove this session's worktree and local branch now that the PR is merged?
+      actions: [
+  {
+    "label": "Remove the worktree"
+  },
+  {
+    "label": "Keep it"
+  }
+])
+  ⎿  
+Shown in the next-step box. Your closing message is your answer to the user: write it now, in full, as the last thing you say this turn. The box shows your question here, but someone following this session over Remote Control may see no box, so end the message with the question and its choices too, in one short sentence.
+
+⏺ [ddehart/claude-code-plugins#88](https://github.com/ddehart/claude-code-plugins/pull/88) is squash-merged as `6477c3c`, and knowledge-commons 0.11.0 is published. I tested the published plugin in a scratch Claude Code config, so none of your real installs changed:
+
+- **Published version:** GitHub served 0.11.0 right away.
+- **Update steps:** following the documented two steps updated a 0.10.2 install to 0.11.0.
+- **Version check, from the installed copy:**
+  - Up to date: "installed 0.11.0 is the published version", exit 0.
+  - Offline: exit 2, with "may be out of date".
+  - A 0.10.2 copy given the new script: "installed 0.10.2, published 0.11.0", exit 1.
+- **Full `/graph-patch` run from the published install:** it opened with "The installed log (0.11.0) is current". The scratch project was missing three newer deltas, and it judged all three already present in that project's text. It recorded them in the config without editing either skill. Its coherence note also pointed out that the scratch copy of the template still had the older wording, which describes how the check works.
+
+Your real installs haven't moved. On this machine, `daily-briefing` and `airbnb-prep` are on 0.9.1, and devbox and your user-level install are on 0.10.2. None of them has the version check until it's updated. From each project:
+
+```bash
+claude plugin marketplace update ddehart-plugins
+```
+
+```bash
+claude plugin update knowledge-commons@ddehart-plugins
+```
+
+The merge couldn't delete the local branch, because this session's worktree still has it checked out. Do you want me to remove the worktree and the local branch, or keep them?
+
+⏺ Toolsearch(query: select:mcp__ccd_session_mgmt__archive_session,mcp__ccd_session_mgmt__get_session,mcp__ccd_sidebar__set_pinned,mcp__ccd_session_mgmt__list_sessions,mcp__ccd_session_mgmt__list_events,mcp__ccd_session__start_session,mcp__ccd_session_mgmt__detach_session)
+  ⎿  
+⏺ Bash(echo "$CLAUDE_CODE_SESSION_ID"; ls ~/.local/state/<private tool>/sessions/$CLAUDE_CODE_SESSION_ID.json 2>&1; git status -sb | head -3; git stash list | head; git worktree list; git -C /home/derek/dev/claude-code-plugins status -sb | head -5; git -C /home/derek/dev/claude-code-plugins fetch -q && git -C /home/derek/dev/claude-code-plugins status -sb | head -2)
+  ⎿  
+⏺ Bash(set -a; . ~/.secrets; set +a; export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" >/dev/null; td task list --filter "search: graph-patch | search: knowledge-commons | search: stale install" --all --json | python3 -c "import json,sys;[print(t['id'],t['content'][:100],t.get('due')) for t in json.load(sys.stdin)['results']]"; grep -rl -i "stale install\|installed plugin\|plugin update\|marketplace update" /home/derek/dev/claude-code-plugins/knowledge | head; ls /home/derek/dev/claude-code-plugins/knowledge/)
+  ⎿  
+  4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb
+ls: cannot access '/home/derek/.local/state/<private tool>/sessions/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb.json': No such file or directory
+## fix/graph-patch-stale-install...origin/fix/graph-patch-stale-install
+/home/derek/dev/claude-code-plugins                                                     5db4e63 [main]
+/home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601           22a6cf9 [fix/graph-patch-stale-install]
+/home/derek/dev/claude...
+
+  (37 lines)
+
+⏺ Mcp  Ccd Session Mgmt  Get Session(session_id: self)
+  ⎿  
+{
+  "sessionId": "local_36ee5b6c-da85-4a31-84d3-52cedc31a33b",
+  "title": "Make graph-patch flag an out-of-date plugin",
+  "label": "\"Make graph-patch flag an out-of-date plugin\" (title set by an agent), worktree eloquent-satoshi-668601, last active 2026-12-20 (self)",
+  "cwd": "/home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601",
+  "branch": "claude/eloquent-satoshi-668601",
+  "isArchived": false,
+  "isRunning": true,
+  "state": "working",
+  "nestedUnder": "local_91204cdf-4f52-45be-8eb0-7d6955a99398",
+  "prNumber": 88,
+  "prState": "MERGED",
+  "lastActivityAt": "2026-12-20T21:46:41.085Z",
+  "createdAt": "2026-12-20T16:40:36.352Z",
+  "model": "claude-opus-5-5",
+  "originCwd": "/home/derek/dev/claude-code-plugins",
+  "worktreePath": "/home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601",
+  "worktreeName": "eloquent-satoshi-668601",
+  "isRemote": true,
+  "effort": "high",
+  "permissionMode": "auto",
+  "fastMode": {
+    "state": "off",
+    "disabledReason": "sdk_opt_in_required"
+  },
+  "outputStyle": "default",
+  "parentSessionId": "local_91204cdf-4f52-45be-8eb0-7d6955a99398",
+  "detached": false,
+  "group": null,
+  "pinned": false,
+  "link": "claude://claude.ai/epitaxy/local_36ee5b6c-da85-4a31-84d3-52cedc31a33b",
+  "remoteControlActive": true,
+  "remoteControlState": "on"
+}
+
+⏺ Bash(cd /home/derek/dev/claude-code-plugins && for w in kc-scan-secrets-exit-code-c278e2 kc-wikilink-check-31628d; do p=.claude/worktrees/$w; echo "== $w"; git -C $p status --porcelain --ignored | head; b=$(git -C $p branch --show-current); echo "branch $b head $(git -C $p rev-parse HEAD)"; echo "unlanded: $(git -C $p log --oneline origin/main..HEAD | wc -l)"; gh pr list --state merged --head "$b" --json number,baseRefName,headRefOid -q '.[]|"\(.number) \(.baseRefName) \(.headRefOid)"' 2>/dev/null; done; for p in /proc/[0-9]*; do readlink $p/cwd 2>/dev/null; done | grep -c "worktrees/kc-")
+  ⎿  
+  == kc-scan-secrets-exit-code-c278e2
+  branch claude/kc-scan-secrets-detection-gaps head 4531db837bf67b7ada32755ff3eeca7c7637eda7
+  unlanded: 7
+  86 main 8f82466c9d650c6840816e911320bacbdd4200b5
+  == kc-wikilink-check-31628d
+  branch claude/kc-wikilink-check-31628d head 65226f3f432cdcb8efdcf280bd085073eec178e0
+  unlanded: 3
+  84 main 65226f3f432cdcb8efdcf280bd085073eec178e0
+  0
+
+⏺ Mcp  Ccd Session Mgmt  List Sessions(limit: 200)
+  ⎿  
+[session list output omitted: titles of unrelated private sessions]
+Only sessions on this session's own SSH connection (the same user@host and port as saved in the app) can be seen or changed from here. A session on the user's own computer reaches all of them.
+
+⏺ Mcp  Ccd Session Mgmt  List Sessions(limit: 200
+      include_archived: True)
+  ⎿  
+  Error: result (143,586 characters across 3,120 lines) exceeds maximum allowed tokens. Output has been saved to /home/derek/.claude/projects/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tool-results/mcp-ccd_session_mgmt-list_sessions-xtkkejihndor.txt.
+Format: Plain text
+Use offset and limit parameters to read specific portions of the file, search within it for specific content, and jq to make structured queries.
+REQUIREMENTS FO...
+
+⏺ Bash(F=/home/derek/.claude/projects/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/tool-results/mcp-ccd_session_mgmt-list_sessions-xtkkejihndor.txt; head -c 300 $F; echo; python3 - "$F" <<'E'
+import json,sys,re
+t=open(sys.argv[1]).read()
+i=t.index('['); d=json.loads(t[i:t.rindex(']')+1])
+print(len(d),'rows')
+for s in d:
+    if 'kc-wikilink-check-31628d' in s.get('cwd','') or 'kc-scan-secrets-exit-code' in s.get('cwd',''):
+        print(s['sessionId'],s['isArchived'],s['cwd'][-40:],s['title'])
+E)
+  ⎿  
+  [session list preview omitted: titles of unrelated private sessions]
+200 rows
+local_fac7099b-e553-487e-a443-480936400284 True rktrees/kc-scan-secrets-exit-code-c278e2 Secret-scan gate: can it pass without scanning?
+local_d7eef08a-89f7-4eb7-8a87-2ef8d0420665 True laude...
+
+⏺ Bash(cd /home/derek/dev/claude-code-plugins && git status --porcelain | wc -l && git pull -q --ff-only && git log --oneline -1 && git worktree remove .claude/worktrees/kc-wikilink-check-31628d && git worktree list)
+  ⎿  
+⏺ Bash(S=/tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad; ls $S; rm -rf $S/cfg $S/market $S/proj $S/proj2 $S/demo $S/demo2 $S/plugin-old $S/plugin-1002 $S/nonet $S/*.py $S/*.jsonl $S/*.err $S/*.txt $S/*.md $S/*.diff $S/m1.sh $S/m2.sh; ls -A $S)
+  ⎿  
+  0
+6477c3c fix(knowledge-commons): say when graph-patch reads an out-of-date delta log (0.11.0) (#88)
+/home/derek/dev/claude-code-plugins                                                     6477c3c [main]
+/home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601           22a6cf9 [fix/graph-patch-stale-install]
+/home/derek/dev/claude-code-plugins/.claude/worktrees/kc-scan-secrets-exit-code-c278e2  4531db8 [claude/kc-scan-secrets-detection-gaps]
+Shell cwd was reset to /home/der...
+
+  behind.err
+  behind.jsonl
+  body.md
+  cfg
+  demo
+  demo2
+  dp.md
+  edit2.py
+  edit.py
+  m1.sh
+  m2.sh
+  market
+  nonet
+  plugin-1002
+  plugin-old
+  pr88.diff
+  proj
+  proj2
+  published-run.txt
+  scopes.py
+  test-check-version.log
+  test-check-wikilinks.log
+  test-scan-secrets.log
+  unknown.err
+  unknown.jsonl
+  test-check-version.log
+  test-check-wikilinks.log
+  test-scan-secrets.log
+
+⏺ Bash(rm -f /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad/*.log; ls -A /tmp/claude-1000/-home-derek-dev-claude-code-plugins--claude-worktrees-eloquent-satoshi-668601/4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb/scratchpad | wc -l)
+  ⎿  
+  0
+
+⏺ Cleanup is done. Two things are your call before I archive:
+
+⏺ Askuserquestion(questions: [
+  {
+    "question": "This session hasn't been processed into this repo's knowledge graph. The graph would gain three things it doesn't record: (1) `claude plugin update` trusts the local marketplace copy, so on a stale copy it calls an old version the latest; refresh the marketplace first. (2) A project-owned skill shouldn't describe how a plugin skill works; the old line that /graph-patch \"always reads the current log\" went stale, so the fix removed the claim instead of correcting it. (3) Why the check compares versions rather than delta ids. How should it be processed?",
+    "header": "Graph",
+    "multiSelect": false,
+    "options": [
+      {
+        "label": "Side session (Recommended)",
+        "description": "A fresh session runs /process on this transcript and waits there for your plan approval; this session archives now."
+      },
+      {
+        "label": "Process it here",
+        "description": "Run /process in this session before archiving."
+      },
+      {
+        "label": "Skip",
+        "description": "Don't process it. The reasoning stays in the spec (decision D25) and the PR only."
+      }
+    ]
+  },
+  {
+    "question": "The fix only helps an install that has it. daily-briefing and airbnb-prep are on knowledge-commons 0.9.1, and devbox and your user-level install are on 0.10.2, so none of them has the version check yet. Updating is two commands, run from each project: `claude plugin marketplace update ddehart-plugins`, then `claude plugin update knowledge-commons@ddehart-plugins`, then restart. Alternatively, turn on auto-update for the ddehart-plugins marketplace once, in the Marketplaces tab of /plugin. How do you want to handle it?",
+    "header": "Installs",
+    "multiSelect": false,
+    "options": [
+      {
+        "label": "Add it to Todoist (Recommended)",
+        "description": "A next-labeled task in the claude code marketplace project, with both commands and the auto-update option."
+      },
+      {
+        "label": "I'll do it myself",
+        "description": "You have it; nothing is tracked."
+      },
+      {
+        "label": "Not needed",
+        "description": "Leave the installs as they are."
+      }
+    ]
+  }
+])
+  ⎿  
+  The user answered: "This session hasn't been processed into this repo's knowledge graph. The graph would gain three things it doesn't record: (1) `claude plugin update` trusts the local marketplace copy, so on a stale copy it calls an old version the latest; refresh the marketplace first. (2) A project-owned skill shouldn't describe how a plugin skill works; the old line that /graph-patch "always reads the current log" went stale, so the fix removed the claim instead of correcting it. (3) Why th...
+
+⏺ Bash(echo "$CLAUDE_CODE_SESSION_ID")
+  ⎿  
+  4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb
+
+⏺ Mcp  Ccd Session  Start Session(initiation: user_asked
+      context: fresh
+      title: Process the graph-patch staleness session into the graph
+      name: process-graph-patch-stale
+      prompt: |
+  Run `/process` on session `4b9c9c9b-75ca-4ee8-914d-2bb65ced9aeb` ("Make graph-patch flag an out-of-date plugin", 2026-12-20) in this repo's knowledge graph.
+  
+  What the graph should gain, which it doesn't record today:
+  1. `claude plugin update` trusts the local marketplace copy. On a stale copy it reports an old version as "already at the latest version"; `claude plugin marketplace update <name>` has to run first. Tested in a scratch config.
+  2. A project-owned (generated) skill shouldn't describe how a plugin skill works. The template's line that `/graph-patch` "always reads the current log" went stale, so the fix removed the claim rather than correcting it, via delta `report-patch-check-no-log-claim`, which supersedes `step10-pending-patches`.
+  3. Why `check-version.sh` compares plugin versions rather than delta ids (spec decision D25 in `docs/specs/knowledge-commons-patch-mechanism.md`), and that `/graph-patch` now reports whether its log is current.
+  
+  The work shipped in PR #88 (merged as `6477c3c`, knowledge-commons 0.11.0). Land the graph changes by this repo's rules: graph notes are docs, so they go straight to `main`. The session that started you has archived, so don't message it; ask Derek directly if anything needs him.
+      background: The session found that /graph-patch read the delta log inside the installed plugin and could report "nothing pending" from an out-of-date install. It added scripts/check-version.sh (installed vs published plugin.json over HTTPS; exit 0 current, 1 behind, 2 unknown), made graph-patch carry that status in every report, reworded the process template, and ran /code-review, /simplify and /security-review before merging. It also ran end-to-end claude -p tests of the skill in scratch projects.)
+  ⎿  
+Started session "Process the graph-patch staleness session into the graph" (session_id: local_33a633b3-eb48-4522-a528-e6cdd6627f44, name: process-graph-patch-stal). It runs on its own; you get a note here when its turn ends. Don't repeat the introduction: at most one line on how you'll report back, then end your turn — do not wait for it.
+
+⏺ Mcp  Ccd Session Mgmt  Detach Session(session_id: local_33a633b3-eb48-4522-a528-e6cdd6627f44)
+  ⎿  
+Session local_33a633b3-eb48-4522-a528-e6cdd6627f44 ("Process the graph-patch staleness session into the graph") is now a top-level session. It no longer nests under this session, is not archived along with it, and you are no longer told when its turns end or woken when it finishes.
+
+⏺ Bash(curl -sSL -m 15 https://code.claude.com/docs/en/plugins/loading.md | grep -n -i -B2 -A8 "autoUpdate\|auto-update" | head -80)
+  ⎿  
+  (80 lines)
+
+⏺ Bash(chezmoi source-path ~/.claude/settings.json; S=$(chezmoi source-path ~/.claude/settings.json); grep -n -A12 "extraKnownMarketplaces" "$S" | head -40; git -C ~/.local/share/chezmoi status --short | head; python3 -c "
+import json,os;d=json.load(open(os.path.expanduser('~/.claude/plugins/known_marketplaces.json')));print(json.dumps(d['ddehart-plugins']))"; grep -n "DISABLE_UPDATES\|DISABLE_AUTOUPDATER\|NONESSENTIAL\|FORCE_AUTOUPDATE" "$S" ~/.secrets ~/.bashrc 2>/dev/null)
+  ⎿  
+  /home/derek/.local/share/chezmoi/dot_claude/private_settings.json.tmpl
+  67:  "extraKnownMarketplaces": {
+  68-    "ddehart-plugins": {
+  69-      "source": {
+  70-        "source": "github",
+    ... (24 more lines)
+
+⏺ The template has two `extraKnownMarketplaces` blocks, and only one of them turns on `autoUpdate`. Looking at which machines each one covers:
+
+⏺ Bash(S=$(chezmoi source-path ~/.claude/settings.json); grep -n "{{" "$S" | head -30; chezmoi data --format json | python3 -c "import json,sys;d=json.load(sys.stdin)['chezmoi'];print(d['os'],d['hostname'])"; python3 -c "
+import json,os;d=json.load(open(os.path.expanduser('~/.claude/settings.json')));print(json.dumps(d.get('extraKnownMarketplaces')))")
+  ⎿  
+  2:{{- $workstation := eq .machine_role "workstation" }}
+  3:{{- /* The <private tool> and <private tool> mods live in devbox checkouts (daily-briefing, devbox); nowhere else has them. */}}
+  4:{{- $devbox := eq .chezmoi.hostname "devbox" }}
+  5:{{- if or $workstation $devbox }}
+  7:{{- if $workstation }}
+    ... (17 more lines)
+
+⏺ Your workstations already have auto-update on for this marketplace. Only the devbox (headless-server) block is missing it, so that's the one line to add.
+
+⏺ Read(private_settings.json.tmpl)
+  ⎿  
+  64	    "knowledge-commons@ddehart-plugins": true,
+  65	    "cc-plugin-you-should-know@builtin": true
+  66	  },
+  67	  "extraKnownMarketplaces": {
+  68	    "ddehart-plugins": {
+  69	      "source": {
+  70	        "source": "github",
+  71	        "repo": "ddehart/claude-code-plugins"
+  72	      }
+  73	    },
+  74	    "claude-code-warp": {
+  75	      "source": {
+  76	        "source": "github",
+  77	        "repo": "warpdotdev/claude-code-warp"
+  78	      }
+  79	    }
+
+⏺ Update(private_settings.json.tmpl)
+  ⎿  Added 5 lines, removed 4 lines
+     -        "repo": "ddehart/claude-code-plugins"
+     -      }
+     -    },
+     -    "claude-code-warp": {
+     +        "repo": "ddehart/claude-code-plugins"
+     +      },
+     +      "autoUpdate": true
+     +    },
+     +    "claude-code-warp": {
+⏺ Bash(chezmoi diff ~/.claude/settings.json)
+  ⎿  
+  The file /home/derek/.local/share/chezmoi/dot_claude/private_settings.json.tmpl has been updated successfully.
+
+  (65 lines)
+
+⏺ Read(settings.json)
+  ⎿  
+  53	  "extraKnownMarketplaces": {
+  54	    "ddehart-plugins": {
+  55	      "source": {
+  56	        "source": "github",
+  57	        "repo": "ddehart/claude-code-plugins"
+  58	      }
+  59	    },
+  60	    "claude-code-warp": {
+
+⏺ Update(settings.json)
+  ⎿  Added 5 lines, removed 4 lines
+     -        "repo": "ddehart/claude-code-plugins"
+     -      }
+     -    },
+     -    "claude-code-warp": {
+     +        "repo": "ddehart/claude-code-plugins"
+     +      },
+     +      "autoUpdate": true
+     +    },
+     +    "claude-code-warp": {
+⏺ Bash(python3 -c "import json,os;d=json.load(open(os.path.expanduser('~/.claude/settings.json')));print(d['extraKnownMarketplaces']['ddehart-plugins'])" && chezmoi diff ~/.claude/settings.json | grep -c autoUpdate; cd ~/.local/share/chezmoi && git status --short && git add dot_claude/private_settings.json.tmpl && git commit -q -m "settings: auto-update the ddehart-plugins marketplace on devbox too
+
+Workstations already had it. Without it, knowledge-commons installs on devbox
+stayed on 0.9.1 while 0.10.2 was published, and /graph-patch read the old log.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git push -q && git log --oneline -1 && git status -sb | head -1)
+  ⎿  
+  The file /home/derek/.claude/settings.json has been updated successfully.
+
+  {'source': {'source': 'github', 'repo': 'ddehart/claude-code-plugins'}, 'autoUpdate': True}
+  0
+   M dot_claude/private_settings.json.tmpl
+  e4b4ecc settings: auto-update the ddehart-plugins marketplace on devbox too
+  ## main...origin/main
+  Shell cwd was reset to /home/derek/dev/claude-code-plugins/.claude/worktrees/eloquent-satoshi-668601
+
+⏺ Auto-update is on for devbox, both live and in the chezmoi source, which is pushed. Now the installs: one catalog refresh, then an update for each install that's still on an old version.
+
+⏺ Bash(python3 - <<'E'
+import json,os
+L=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json')))['plugins']['knowledge-commons@ddehart-plugins']
+for x in L:
+    p=x.get('projectPath','(user)')
+    print(x['scope'],x['version'],'exists' if x['scope']=='user' or os.path.isdir(p) else 'GONE',p)
+E)
+  ⎿  
+  (43 lines)
+
+⏺ Bash(claude plugin marketplace update ddehart-plugins 2>&1 | tail -1)
+  ⎿  
+⏺ Bash(for p in /home/derek/devbox /home/derek/projects/daily-briefing /home/derek/projects/airbnb-prep /home/derek/dev/claude-code-plugins; do echo "== $p"; (cd "$p" && claude plugin update knowledge-commons@ddehart-plugins --scope project 2>&1 | tail -1); done; echo "== user"; (cd ~ && claude plugin update knowledge-commons@ddehart-plugins --scope user 2>&1 | tail -1))
+  ⎿  
+  ✔ Successfully updated marketplace: ddehart-plugins
+
+  == /home/derek/devbox
+✔ Plugin "knowledge-commons" updated from 0.10.2 to 0.11.0 for scope project (/home/derek/devbox). Restart to apply changes.
+== /home/derek/projects/daily-briefing
+✔ Plugin "knowledge-commons" updated from 0.9.1 to 0.11.0 for scope project (/home/derek/projects/daily-briefing). Restart to apply changes.
+== /home/derek/projects/airbnb-prep
+✔ Plugin "knowledge-commons" updated from 0.9.1 to 0.11.0 for scope project (/home/derek/projects/airbnb-prep). Restart to apply changes....
+
+⏺ Bash(python3 - <<'E'
+import json,os
+d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json')))['plugins']['knowledge-commons@ddehart-plugins']
+want={'/home/derek/devbox','/home/derek/projects/daily-briefing','/home/derek/projects/airbnb-prep','/home/derek/dev/claude-code-plugins'}
+for x in d:
+    if x['scope']=='user' or x.get('projectPath') in want: print(x['scope'],x.get('projectPath','(user)'),x['version'],os.path.isfile(x['installPath']+'/scripts/check-version.sh'))
+E
+~/.claude/plugins/cache/ddehart-plugins/knowledge-commons/0.11.0/scripts/check-version.sh; echo "exit $?")
+  ⎿  
+  project /home/derek/devbox 0.11.0 True
+  project /home/derek/projects/daily-briefing 0.11.0 True
+  project /home/derek/projects/airbnb-prep 0.11.0 True
+  user (user) 0.11.0 True
+  project /home/derek/dev/claude-code-plugins 0.11.0 True
+  check-version: current — installed 0.11.0 is the published version.
+  exit 0
+
+⏺ Mcp  Ccd Turn  Wrap Up(recap: Plan approval waits in "Process the graph-patch staleness session into the graph". knowledge-commons is 0.11.0 at user scope and in devbox, daily-briefing, airbnb-prep and claude-code-plugins (restart sessions to load it). devbox auto-update is on, source pushed. Archiving.)
+  ⎿  
+Nothing is pending, so the app draws no box; the recap is the session's status. Your closing message is your answer to the user: write it now, as the last thing you say this turn.
+
+⏺ Mcp  Ccd Session Mgmt  Archive Session(session_id: self
+      reason: PR #88 merged, installs updated, processing handed to a detached session; nothing open
+      session: "Make graph-patch flag an out-of-date plugin" (title set by an agent), worktree eloquent-satoshi-668601, last active 2026-12-20 (self))
+  ⎿  

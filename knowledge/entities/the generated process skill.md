@@ -16,3 +16,4 @@ drift.
 ## interaction log
 - 2026-07-15 — first cold run surfaced three defects (called a human-facing skill not the headless script,
   UUID-keyed unreadable queue, a named de-dup safeguard with no mechanism).
+- 2026-12-20 — the template's report step stopped describing which log `/graph-patch` reads (delta `report-patch-check-no-log-claim`, superseding `step10-pending-patches`); see [[a generated skill names the plugin skill to run and says nothing about how it works]].

@@ -26,13 +26,14 @@ The practical consequence is that intent needs its own verification, and it cann
 chain — only from the requester, or from grounding the restatement against the artifact's own vocabulary
 before designing against it.
 
-*Three witnesses (2026-07-22, 2026-11-06, 2026-11-08). Open.*
+*Four witnesses (2026-07-22, 2026-11-06, 2026-11-08, 2026-12-20). Open.*
 
 ## evidence
 - [[four independent reviews could not see a layer error because the author wrote every brief]]
 - [[the root README went stale because every brief was scoped below it]]
 - [[five checker changes after seeing results flipped four verdicts]]
 - [[the altitude reviewer's top finding was the author's own suggestion from its brief]]
+- [[the root README's update steps missed the catalog refresh that the skill, plugin README and PR carried]]
 
 ## related
 - [[break the self-review chain with a different agent]]
