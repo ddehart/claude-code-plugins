@@ -415,7 +415,21 @@ was turned on the same day.
 Sinks: 2 Todoist tasks in claude code marketplace (whether the update steps should mention scope; two
 unaddressed code-review nits on `check-version.sh`).
 
-Promotions: 4 candidates approved; see the entry below for where they landed.
+Promotions: Derek approved all four, and they landed in the commons as `699bcda`. One moved tier at
+promote's review, from a corroboration claim to a reference note:
+- "a description written into copies its author can no longer edit is removed rather than corrected, since
+  each correction must be accepted again by every holder", under the derived-form principle
+- reference: "claude plugin update judges the latest version from the local marketplace clone, so refresh
+  the marketplace first"
+- "a rule every exit must state, copied into each exit, misses the exit nobody listed, so route every exit
+  through one step that states it", under the guard-from-a-list principle
+- "a fix shipped inside the thing it fixes reaches only copies made after it, so existing copies need a
+  channel of their own", which made its question eligible. Derek asked for the review, and approved it as
+  proposed (`5393a11`): 4 claims graduated to the principle "a correction list built from where a defect
+  appears leaves out what produces it…" (this graph's generator claim among them); 2 split off to a question
+  on changes under a higher-precedence layer; 3 moved to existing principles, this claim to the derived-form
+  one; the 2 that stay sit under the retitled "what makes a fix reach every copy of a rule held in more
+  than one place". The new principle is not yet steering.
 
 Pre-existing, not touched: `check-wikilinks.sh` reports one wikilink split across a line break, in the
 session f64160a1 source note.

@@ -9,7 +9,7 @@ synthesis: none
 processed:
   - date: 2026-12-20
     covers: the whole transcript, through the session archiving itself at 16:52
-    ran: [1 reference note, 2 decisions, 1 pattern, 9 observations, 3 decision updates, evidence links on 6 patterns, 3 entity log lines, map updates, 2 Todoist tasks, 4 commons promotions proposed]
+    ran: [1 reference note, 2 decisions, 1 pattern, 9 observations, 3 decision updates, evidence links on 6 patterns, 3 entity log lines, map updates, 2 Todoist tasks, 4 commons promotions (699bcda, one as a reference note), 1 commons graduation review (5393a11)]
     skipped: ["a chronicle entry: the processing session was not present, and the graph's decision on live processing says the reflection must come from someone who was", "the post-merge run stamping three already-satisfied deltas under 'skip every proposal', which is graph-patch's documented redundancy handling", "operational slips (a fixture comment naming the delta's old id, a dead line in an edit script, the classifier refusing one compound command)", "the rationale-replaced lesson as a promotion, already in the commons", "a task to update the stale installs, which the session did itself (all at 0.11.0, devbox auto-update on in chezmoi e4b4ecc)"]
     errored: []
 ---
