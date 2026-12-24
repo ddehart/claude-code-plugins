@@ -11,6 +11,7 @@ types:
   entity:
     - { name: plugin, dir: entities/ }       # lookup notes for named plugins
     - { name: skill,  dir: entities/ }       # lookup notes for named skills
+    - { name: script, dir: entities/ }       # lookup notes for scripts the plugins ship
   reference:  { name: reference, dir: reference/ }
   # The chronicle IS the session-level synthesis, so it sits on the output side of the pipeline,
   # not the input side. dir: is outside graph.root on purpose: these entries already exist at
@@ -44,12 +45,12 @@ sinks:
 promotes-to: ~/Developer/commons
 generated:                                 # owned by /graph-patch — applied-delta state
   process:
-    template-version: 0.9.0
+    template-version: 0.11.0
     applied: [step4-explicit-negative, step8-collect-nonreporting, step9-stamp-gate,
               step11-pull-target, step10-pending-patches, step10-entity-type-gap,
               preserve-stage, resolve-orphaned-synthesis, extract-from-raw,
               synthesis-in-plan, synthesis-write, step10-entity-type-gap-direct-edit,
-              preserve-plugin-files-by-skill]
+              preserve-plugin-files-by-skill, report-patch-check-no-log-claim]
   knowledge-graph:
     template-version: 0.9.0
     applied: [synthesis-is-sibling, kg-types-entity-route, kg-conventions-by-skill]

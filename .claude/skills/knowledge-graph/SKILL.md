@@ -113,12 +113,12 @@ deliberate, flagged exception for a future run to cluster, not license to skip t
   what." A question differs from a pattern in what it claims: a pattern asserts a shape recurs and needs
   evidence to say so; a question asserts nothing beyond "worth watching" and may have no evidence yet.
   A question graduates into a `decision` when it settles, or a `pattern` when what it reveals recurs.
-- **Entities** — `plugin` and `skill`, stored in `entities/`. Notes for the named nouns worth a name in
-  this graph. Retrieved by lookup, never by association — but they may accumulate curated context and a
-  dated interaction log; "lookup" describes how they're found, not how thin they must stay. A new entity
-  type is added by direct edit once the graph's owner approves, not by a required `graph-init`
-  re-interview, and that edit includes a line here as well as the `entity:` entry in `.commons.yml`.
-  `/process`'s report step lists the rest of the work.
+- **Entities** — `plugin`, `skill` and `script`, stored in `entities/`. Notes for the named nouns worth a
+  name in this graph; `script` means an executable a plugin ships, not its tests. Retrieved by lookup, never
+  by association — but they may accumulate curated context and a dated interaction log; "lookup" describes
+  how they're found, not how thin they must stay. A new entity type is added by direct edit once the graph's
+  owner approves, not by a required `graph-init` re-interview, and that edit includes a line here as well as
+  the `entity:` entry in `.commons.yml`. `/process`'s report step lists the rest of the work.
 - **Reference** — `reference`, stored in `reference/`. Unbounded lookup facts (Claude Code feature
   behaviors, format specs); never an association surface.
 
@@ -142,8 +142,8 @@ Working one session (e.g. `session:5912a7cc-0cd3-44cb-829f-fe1130ef07c6`):
    unattached for a future run to cluster.
 5. Update the supported attractor's `## evidence` section with the new observation, and its map entry's
    gloss in `maps/patterns.md` or `maps/decisions.md` if the new evidence changes the "so what."
-6. If the session names a plugin or skill not yet in `entities/`, add a lookup-only entity note and list it
-   under the right heading (Plugins / Skills) in `maps/entities.md`.
+6. If the session names a plugin, skill or script not yet in `entities/`, add a lookup-only entity note and list it
+   under the right heading (Plugins / Skills / Scripts) in `maps/entities.md`.
 7. Add the observation to `maps/observations.md` in alphabetical position.
 8. Scan for cross-references — does this observation relate closely enough to another recent one to link
    them directly, not just through a shared attractor?
@@ -184,7 +184,7 @@ Two failure modes to watch for, both of which capture-when-unclear makes easier 
 ## Durable vs. Operational
 
 Durable: why a plugin design worked or failed, a pattern across sessions, a design decision and the
-reasoning behind it, curated context about a plugin or skill. Operational: this PR's status, a specific
+reasoning behind it, curated context about a plugin, skill or script. Operational: this PR's status, a specific
 issue's tier label, a task to do next, session logistics — those live in GitHub Issues, Todoist, or the
 chronicle itself, not here. The test: would this fact still matter to a future unrelated session, or is it
 only true until the next commit overwrites it?
@@ -241,7 +241,7 @@ end.
 - Split a note once it grows past roughly 200 lines — past that length it's probably carrying more than
   one idea.
 - Promote a heading inside a map to its own sub-map once that heading has more than about seven entries
-  (the Plugins / Skills headings inside `maps/entities.md` are the likeliest first candidates).
+  (the Plugins / Skills / Scripts headings inside `maps/entities.md` are the likeliest first candidates).
 - Update the atlas whenever a map is created, split, or renamed. An atlas that's out of date is worse than
   no atlas.
 
@@ -254,7 +254,7 @@ mid-session. Suggest a capture when:
 - the reasoning behind a design decision gets articulated out loud, or
 - a pattern crystallizes across two or more things that happened separately.
 
-Domain-specific triggers worth watching for: a plugin or skill's behavior gets pinned down authoritatively
+Domain-specific triggers worth watching for: a plugin, skill or script's behavior gets pinned down authoritatively
 (worth a line in that entity's note); a version bump is traced to a specific defect (candidate `decision`
 or `pattern` evidence); a convention in one plugin is deliberately mirrored or rejected in another (a
 cross-plugin pattern).

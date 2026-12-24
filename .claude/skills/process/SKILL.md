@@ -306,7 +306,7 @@ For each finding from step 4: if it supports an existing `pattern` or `decision`
 `knowledge-graph` skill's **Capture** workflow and its **Extraction Workflow: session** — write the
 `observation` under `observations/`, add it to the attractor's `## evidence` section, and update that
 attractor's map-entry annotation in `maps/patterns.md` or `maps/decisions.md` if the "so what" shifted.
-If a finding names a plugin or skill not yet in `entities/`, add a lookup-only entity note and list it
+If a finding names a plugin, skill or script not yet in `entities/`, add a lookup-only entity note and list it
 under the right heading in `maps/entities.md`. If a finding is a genuinely new generalization with no
 attractor yet, follow "Promoting a cluster to an attractor" rather than forcing a link — but per this
 graph's judgment bar (capture when unclear), it is fine to record an observation and flag it as
@@ -387,13 +387,13 @@ no information:
 
 **A category with no type is a schema gap — report it.** Separately from the notes this run wrote: did
 the session keep naming a *kind* of thing this graph has no entity type for? This graph declares
-`plugin` and `skill`. If a run keeps naming agents, hooks, or MCP servers as things a reader would look
+`plugin`, `skill` and `script`. If a run keeps naming agents, hooks, or MCP servers as things a reader would look
 up, that isn't a missing note — it's a missing type, and no amount of note-writing fixes it. Ask this
 whether or not the graph already has an entity type: one that declared none is exactly the graph most
 likely to need its first.
 
 The bar is recurrence, not one sighting. Several distinct instances of one category, each named as
-something you'd look up, none covered by `plugin` or `skill` — and existing notes in the graph can supply
+something you'd look up, none covered by `plugin`, `skill` or `script` — and existing notes in the graph can supply
 corroborating instances when a single run is thin. Name the category and list the instances evidencing
 it, so the reader judges from evidence rather than from your assertion.
 
@@ -401,8 +401,8 @@ it, so the reader judges from evidence rather than from your assertion.
 `entity:` list already exists, as it does here, the work is a new entry in `.commons.yml`'s `entity:`
 list, a directory, a map, an atlas link in `principium.md`, a line in the sibling `knowledge-graph`
 skill's "Types in This Graph" list, a mention wherever this skill names the declared types (the
-"This graph declares `plugin` and `skill`" line above, and step 6's lookup-only entity-note line), and
-backfilling notes for the instances you found. `plugin` and `skill` share `entities/` and
+"This graph declares `plugin`, `skill` and `script`" line above, and step 6's lookup-only entity-note line), and
+backfilling notes for the instances you found. `plugin`, `skill` and `script` share `entities/` and
 `maps/entities.md`, so a new type may join them there under its own heading in that map instead of
 getting its own directory, map, and atlas link. Where there is no `entity:` list, the work is
 *establishing* the tier, by the same route. It's the larger ask, and worth saying rather than folding in.

@@ -440,3 +440,16 @@ pending for this graph's skills.
 [entity-type-gap: plugin scripts] — the graph keeps naming plugin scripts as things a reader looks up:
 `check-version.sh`, `scan-secrets.sh`, `check-wikilinks.sh`, session-chronicle's `deep-review-status.py`,
 session-export's `export-session.py`. Neither `plugin` nor `skill` covers them. Recommended, not done.
+
+## 2026-12-24 — a script entity type, and one template delta stamped
+
+Not a `/process` run. Derek approved both on 2026-12-20, while wrapping up the session that processed 4b9c9c9b.
+
+Created: the `script` entity type, for executables the plugins ship, with notes for [[check-version script]],
+[[check-wikilinks script]], [[deep-review-status script]], [[export-session script]] and
+[[scan-secrets script]]. It shares `entities/` and `maps/entities.md`. Both generated skills and the atlas now
+name it, which closes the gap that run raised.
+
+Map correction: the meta-claude entry no longer says the repo's only tested scripts live there.
+
+`/graph-patch` (0.11.0, log current): `report-patch-check-no-log-claim` was already satisfied and is stamped.
