@@ -176,6 +176,28 @@ class ToolOutput(unittest.TestCase):
             self.assertIn('line 899', export(use('Bash', {'command': 'x'}), self.oversized(saved, stdout=self.LONG), full=True))
             self.assertIn('output is missing', export(use('Bash', {'command': 'x'}), self.oversized(saved), full=True))
 
+    def test_saved_output_is_found_from_the_stub_when_the_record_has_no_path(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.object(export_session, 'HOME_DIR', home):
+            saved = Path(home, '.claude', 'projects', 'p', 'tool-results', 'b1.txt')
+            saved.parent.mkdir(parents=True)
+            saved.write_text(self.LONG)
+            outside = Path(home, 'private.txt')
+            outside.write_text('not a tool result')
+            for stored in ({}, [], 'text'):
+                for path, kept in ((saved, True), (outside, False)):
+                    entry = result(f'<persisted-output>\nOutput too large (90KB). Full output saved to: {path}\n\nPreview (first 2KB):\nline 0\n</persisted-output>')
+                    out = export(use('Bash', {'command': 'x'}), entry | {'toolUseResult': stored}, full=True)
+                    with self.subTest(stored=stored, path=path.name):
+                        self.assertEqual('line 899' in out, kept)
+                        self.assertEqual('output is missing' in out, not kept)
+                        self.assertNotIn('not a tool result', out)
+
+    def test_full_names_blocks_it_cannot_show(self):
+        blocks = [{'type': 'tool_reference', 'tool_name': 'WebSearch'}, {'type': 'hologram'}]
+        out = export(use('ToolSearch', {'query': 'x'}), result(blocks), full=True)
+        self.assertIn('[tool_reference: WebSearch]', out)
+        self.assertIn('[hologram]', out)
+
     def test_full_still_redacts(self):
         secret = 'sk-' + 'ant-' + 'api03-' + 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
         self.assertNotIn(secret, export(use('Bash', {'command': 'x'}), result(self.LONG + '\nkey ' + secret), full=True))
@@ -209,7 +231,8 @@ class SecretsBehindPrefixes(unittest.TestCase):
 
     def test_numbered_and_searched_files(self):
         for lines in (self.ARMOR, self.YAML):
-            for style in ('{n}\t{line}', '     {n}→{line}', '/etc/app.yml:{n}:{line}', 'app.yml-{n}-{line}'):
+            for style in ('{n}\t{line}', '     {n}→{line}', '/etc/app.yml:{n}:{line}', 'app.yml-{n}-{line}', '{n}:{line}', '{n}-{line}',
+                          'app.yml:{line}', 'my dir/app.yml:{n}:{line}', '{n}\tapp.yml:{line}'):
                 text = '\n'.join(style.format(n=n, line=line) for n, line in enumerate(lines, 1))
                 for full in (True, False):
                     with self.subTest(style=style, full=full, first=lines[0][:12]):
@@ -220,6 +243,25 @@ class SecretsBehindPrefixes(unittest.TestCase):
             for old, new in (('\n'.join(lines), 'x'), ('x', '\n'.join(lines))):
                 for full in (True, False):
                     self.assertEqual(self.leaks(use('Edit', {'file_path': '/k', 'old_string': old, 'new_string': new}), full=full), [])
+
+    def test_a_key_that_an_edit_only_partly_changes(self):
+        text = '\n'.join('-+ '[n % 3] + line for n, line in enumerate(self.ARMOR))
+        self.assertEqual(self.leaks(use('Bash', {'command': 'git diff'}), result(text), full=True), [])
+
+    def test_a_color_code_inside_a_secret(self):
+        for start, stop in (('\x1b[31m', '\x1b[0m'), ('\x1b(B', '\x1b(B'), ('\x08', '\x07')):
+            key = '\n'.join([*self.ARMOR[:3], start + self.ARMOR[3] + stop, *self.ARMOR[4:]])
+            with self.subTest(start=start):
+                self.assertEqual(self.leaks(use('Bash', {'command': 'x'}), result(key), full=True), [])
+                out = export(use('Bash', {'command': 'x'}), result(f'{start}gh' + f'p_{ALNUM[:24]}{stop}{ALNUM[24:]} done{stop}'))
+                self.assertNotIn(ALNUM[24:], out)
+                self.assertIn('[REDACTED] done\n', out)
+
+    def test_only_the_key_loses_its_line_numbers(self):
+        lines = ['first', *self.ARMOR, 'last']
+        out = export(use('Read', {'file_path': '/k'}), result('\n'.join(f'{n}\t{line}' for n, line in enumerate(lines, 1))), full=True)
+        self.assertIn('  1\tfirst\n  2\t-----BEGIN', out)
+        self.assertIn(f'{len(lines)}\tlast', out)
 
     def test_line_numbers_survive_when_nothing_is_secret(self):
         self.assertIn('  1\tdef main():\n  2\t    pass', export(use('Read', {'file_path': '/k'}), result('1\tdef main():\n2\t    pass')))
