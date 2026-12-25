@@ -453,3 +453,7 @@ name it, which closes the gap that run raised.
 Map correction: the meta-claude entry no longer says the repo's only tested scripts live there.
 
 `/graph-patch` (0.11.0, log current): `report-patch-check-no-log-claim` was already satisfied and is stamped.
+
+Later the same day, Derek approved the run's two remaining deltas: `report-wrapped-link-check` in the process
+skill and `kg-wrapped-link-check` in the knowledge-graph skill. Runs and captures now end with
+`check-wikilinks.sh`. Nothing is pending in the 0.11.0 log.

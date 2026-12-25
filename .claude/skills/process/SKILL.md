@@ -355,6 +355,17 @@ normally.
 
 ## 10. Report
 
+**Check for wrapped wikilinks before the summary.** A wikilink stays on one line; split across a line break
+it is no longer a link. On every run that wrote or edited a note, after the run's last write (the
+`processed:` stamp included) and before the summary, run
+`plugins/knowledge-commons/scripts/check-wikilinks.sh knowledge`, and once more after the changelog entry
+below, which is a write too. (The repo-relative path is deliberate, for the same reason as the credential
+scan in step 2.) It only reads. Rejoin by hand each listed link in a note this run wrote or edited (the line
+break and the indentation after it become one space), then run it again. A finding in a note this run didn't
+touch is not edited: list it in the summary, and say the graph is not known to be clean. Never edit an
+archived file. If the check couldn't run, the summary says so and never reads as though it passed. Reading
+the notes over is not a substitute.
+
 Summarize created / updated / skipped / errored, then append a changelog entry to `knowledge/changelog.md`
 following this graph's own conventions — see the "Session Protocol" section of the sibling
 `knowledge-graph` skill for the format. If the run surfaced something a skill *outside* the plan could

@@ -225,6 +225,7 @@ to `knowledge/changelog/YYYY-MM.md` before appending.
 3. Add a map entry in alphabetical position.
 4. Scan for cross-references — does this note relate closely enough to another recent one to link them
    directly?
+5. Run the wrapped-link check, below.
 
 See "Extraction Workflow: session" above for how this graph turns a session into notes end to
 end.
@@ -244,6 +245,16 @@ end.
   (the Plugins / Skills / Scripts headings inside `maps/entities.md` are the likeliest first candidates).
 - Update the atlas whenever a map is created, split, or renamed. An atlas that's out of date is worse than
   no atlas.
+
+**Wrapped-link check.** A wikilink stays on one line; split across a line break it is no longer a link.
+Every workflow here that writes or edits a note (Capture, Evolve, and the session extraction above) ends,
+after its last write and before the change summary, with
+`plugins/knowledge-commons/scripts/check-wikilinks.sh knowledge` (repo-relative because this project is the
+plugin's source, so the working copy is the current check). It only reads. Rejoin by hand each listed link
+in a note this session wrote or edited (the line break and the indentation after it become one space) and
+run it once more. A finding in a note this session didn't touch is not edited: list it in the change summary
+and say the graph is not known to be clean. Never edit an archived file. If the check couldn't run, the
+summary says so and never reads as though it passed. Reading the notes over is not a substitute.
 
 ## Awareness Protocol
 

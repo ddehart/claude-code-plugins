@@ -50,7 +50,9 @@ generated:                                 # owned by /graph-patch — applied-d
               step11-pull-target, step10-pending-patches, step10-entity-type-gap,
               preserve-stage, resolve-orphaned-synthesis, extract-from-raw,
               synthesis-in-plan, synthesis-write, step10-entity-type-gap-direct-edit,
-              preserve-plugin-files-by-skill, report-patch-check-no-log-claim]
+              preserve-plugin-files-by-skill, report-patch-check-no-log-claim,
+              report-wrapped-link-check]
   knowledge-graph:
-    template-version: 0.9.0
-    applied: [synthesis-is-sibling, kg-types-entity-route, kg-conventions-by-skill]
+    template-version: 0.10.0
+    applied: [synthesis-is-sibling, kg-types-entity-route, kg-conventions-by-skill,
+              kg-wrapped-link-check]
