@@ -43,9 +43,9 @@ def queued(prompt, kind=None, **extra):
     return {'type': 'attachment', 'attachment': {'type': 'queued_command', 'prompt': prompt, **origin, **extra}}
 
 
-def export(*entries, **options):
+def export(*entries, folder=None, **options):
     with tempfile.TemporaryDirectory() as tmp:
-        source, target = Path(tmp, 's.jsonl'), Path(tmp, 'out.txt')
+        source, target = Path(folder or tmp, 's.jsonl'), Path(tmp, 'out.txt')
         source.write_text(''.join(json.dumps(e) + '\n' for e in entries))
         with redirect_stdout(StringIO()):
             export_session.export_session(source, target, **options)
@@ -178,15 +178,18 @@ class ToolOutput(unittest.TestCase):
 
     def test_saved_output_is_found_from_the_stub_when_the_record_has_no_path(self):
         with tempfile.TemporaryDirectory() as home, mock.patch.object(export_session, 'HOME_DIR', home):
-            saved = Path(home, '.claude', 'projects', 'p', 'tool-results', 'b1.txt')
+            saved = Path(home, '.claude', 'projects', 'p', 's', 'tool-results', 'b1.txt')
             saved.parent.mkdir(parents=True)
             saved.write_text(self.LONG)
             outside = Path(home, 'private.txt')
             outside.write_text('not a tool result')
+            other = Path(home, '.claude', 'projects', 'q', 'other', 'tool-results', 'b1.txt')
+            other.parent.mkdir(parents=True)
+            other.write_text(self.LONG)
             for stored in ({}, [], 'text'):
-                for path, kept in ((saved, True), (outside, False)):
+                for path, kept in ((saved, True), (outside, False), (other, False)):
                     entry = result(f'<persisted-output>\nOutput too large (90KB). Full output saved to: {path}\n\nPreview (first 2KB):\nline 0\n</persisted-output>')
-                    out = export(use('Bash', {'command': 'x'}), entry | {'toolUseResult': stored}, full=True)
+                    out = export(use('Bash', {'command': 'x'}), entry | {'toolUseResult': stored}, folder=saved.parent.parent.parent, full=True)
                     with self.subTest(stored=stored, path=path.name):
                         self.assertEqual('line 899' in out, kept)
                         self.assertEqual('output is missing' in out, not kept)
@@ -256,6 +259,17 @@ class SecretsBehindPrefixes(unittest.TestCase):
                 out = export(use('Bash', {'command': 'x'}), result(f'{start}gh' + f'p_{ALNUM[:24]}{stop}{ALNUM[24:]} done{stop}'))
                 self.assertNotIn(ALNUM[24:], out)
                 self.assertIn('[REDACTED] done\n', out)
+
+    def test_a_url_password_on_a_diff_line(self):
+        for url in ('postgres://app:<S>@ip-10-0-0-1.ec2/app', 'https://u:<S>@db-01-prod/x', 'redis://:<S>@redis-12345-c1.cloud:6379', 'a.b://u:<S>@h/x'):
+            for before in ('+', '-', '3\t+', '12:', 'app.yml:7:'):
+                with self.subTest(url=url, before=before):
+                    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+
+    def test_a_removed_character_never_joins_a_token_to_a_word(self):
+        ghp = 'gh' + 'p_' + ALNUM
+        for scrub in (export_session.clean, export_session.redact):
+            self.assertNotIn(ALNUM, scrub(f'foo\ufffe{ghp}'))
 
     def test_a_secret_that_starts_like_a_prefix(self):
         bot = '1234567' + '890:' + (ALNUM * 2)[:35]

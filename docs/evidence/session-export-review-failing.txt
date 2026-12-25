@@ -1,0 +1,133 @@
+...........F..FFFFFFFF...............FFF........................................
+======================================================================
+FAIL: test_a_removed_character_never_joins_a_token_to_a_word (test_export_fidelity.SecretsBehindPrefixes.test_a_removed_character_never_joins_a_token_to_a_word)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 272, in test_a_removed_character_never_joins_a_token_to_a_word
+    self.assertNotIn(ALNUM, scrub(f'foo\ufffe{ghp}'))
+AssertionError: 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789' unexpectedly found in 'fooghp_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
+======================================================================
+FAIL: test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) (url='postgres://app:<S>@ip-10-0-0-1.ec2/app', before='+')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 267, in test_a_url_password_on_a_diff_line
+    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+AssertionError: '+postgres://app:Hunter2Hunter2@ip-10-0-0-1.ec2/app' != '+postgres://app:[REDACTED]@ip-10-0-0-1.ec2/app'
+- +postgres://app:Hunter2Hunter2@ip-10-0-0-1.ec2/app
+?                 ^^^^^^^^^^^^^^
++ +postgres://app:[REDACTED]@ip-10-0-0-1.ec2/app
+?                 ^^^^^^^^^^
+
+
+======================================================================
+FAIL: test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) (url='postgres://app:<S>@ip-10-0-0-1.ec2/app', before='-')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 267, in test_a_url_password_on_a_diff_line
+    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+AssertionError: '-postgres://app:Hunter2Hunter2@ip-10-0-0-1.ec2/app' != '-postgres://app:[REDACTED]@ip-10-0-0-1.ec2/app'
+- -postgres://app:Hunter2Hunter2@ip-10-0-0-1.ec2/app
+?                 ^^^^^^^^^^^^^^
++ -postgres://app:[REDACTED]@ip-10-0-0-1.ec2/app
+?                 ^^^^^^^^^^
+
+
+======================================================================
+FAIL: test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) (url='https://u:<S>@db-01-prod/x', before='+')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 267, in test_a_url_password_on_a_diff_line
+    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+AssertionError: '+https://u:Hunter2Hunter2@db-01-prod/x' != '+https://u:[REDACTED]@db-01-prod/x'
+- +https://u:Hunter2Hunter2@db-01-prod/x
++ +https://u:[REDACTED]@db-01-prod/x
+
+
+======================================================================
+FAIL: test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) (url='https://u:<S>@db-01-prod/x', before='-')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 267, in test_a_url_password_on_a_diff_line
+    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+AssertionError: '-https://u:Hunter2Hunter2@db-01-prod/x' != '-https://u:[REDACTED]@db-01-prod/x'
+- -https://u:Hunter2Hunter2@db-01-prod/x
++ -https://u:[REDACTED]@db-01-prod/x
+
+
+======================================================================
+FAIL: test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) (url='redis://:<S>@redis-12345-c1.cloud:6379', before='+')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 267, in test_a_url_password_on_a_diff_line
+    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+AssertionError: '+redis://:Hunter2Hunter2@redis-12345-c1.cloud:6379' != '+redis://:[REDACTED]@redis-12345-c1.cloud:6379'
+- +redis://:Hunter2Hunter2@redis-12345-c1.cloud:6379
+?           ^^^^^^^^^^^^^^
++ +redis://:[REDACTED]@redis-12345-c1.cloud:6379
+?           ^^^^^^^^^^
+
+
+======================================================================
+FAIL: test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) (url='redis://:<S>@redis-12345-c1.cloud:6379', before='-')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 267, in test_a_url_password_on_a_diff_line
+    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+AssertionError: '-redis://:Hunter2Hunter2@redis-12345-c1.cloud:6379' != '-redis://:[REDACTED]@redis-12345-c1.cloud:6379'
+- -redis://:Hunter2Hunter2@redis-12345-c1.cloud:6379
+?           ^^^^^^^^^^^^^^
++ -redis://:[REDACTED]@redis-12345-c1.cloud:6379
+?           ^^^^^^^^^^
+
+
+======================================================================
+FAIL: test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) (url='a.b://u:<S>@h/x', before='+')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 267, in test_a_url_password_on_a_diff_line
+    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+AssertionError: '+a.b://u:Hunter2Hunter2@h/x' != '+a.b://u:[REDACTED]@h/x'
+- +a.b://u:Hunter2Hunter2@h/x
++ +a.b://u:[REDACTED]@h/x
+
+
+======================================================================
+FAIL: test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) (url='a.b://u:<S>@h/x', before='-')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 267, in test_a_url_password_on_a_diff_line
+    self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
+AssertionError: '-a.b://u:Hunter2Hunter2@h/x' != '-a.b://u:[REDACTED]@h/x'
+- -a.b://u:Hunter2Hunter2@h/x
++ -a.b://u:[REDACTED]@h/x
+
+
+======================================================================
+FAIL: test_saved_output_is_found_from_the_stub_when_the_record_has_no_path (test_export_fidelity.ToolOutput.test_saved_output_is_found_from_the_stub_when_the_record_has_no_path) (stored={}, path='b1.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 194, in test_saved_output_is_found_from_the_stub_when_the_record_has_no_path
+    self.assertEqual('line 899' in out, kept)
+AssertionError: True != False
+
+======================================================================
+FAIL: test_saved_output_is_found_from_the_stub_when_the_record_has_no_path (test_export_fidelity.ToolOutput.test_saved_output_is_found_from_the_stub_when_the_record_has_no_path) (stored=[], path='b1.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 194, in test_saved_output_is_found_from_the_stub_when_the_record_has_no_path
+    self.assertEqual('line 899' in out, kept)
+AssertionError: True != False
+
+======================================================================
+FAIL: test_saved_output_is_found_from_the_stub_when_the_record_has_no_path (test_export_fidelity.ToolOutput.test_saved_output_is_found_from_the_stub_when_the_record_has_no_path) (stored='text', path='b1.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 194, in test_saved_output_is_found_from_the_stub_when_the_record_has_no_path
+    self.assertEqual('line 899' in out, kept)
+AssertionError: True != False
+
+----------------------------------------------------------------------
+Ran 71 tests in 0.653s
+
+FAILED (failures=12)
