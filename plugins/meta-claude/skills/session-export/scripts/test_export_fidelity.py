@@ -266,6 +266,13 @@ class SecretsBehindPrefixes(unittest.TestCase):
                 with self.subTest(url=url, before=before):
                     self.assertEqual(export_session.clean(before + url.replace('<S>', 'Hunter2Hunter2')), before + url.replace('<S>', '[REDACTED]'))
 
+    def test_a_value_that_looks_like_a_second_prefix(self):
+        end = 'S3CRET' + 'valueX9'
+        for line in (f'-OPENAI_KEY=a/b:{end}', f'-OPENAI_KEY="+1-2-{end}"', f'5\tpassword:abc-12-{end}', f'5\tpassword:1234:{end}',
+                     f'a.env-12-OPENAI_KEY=ab.cd:{end}', f'-SERVICE_KEY=1b2c-1234-5678-{end}'):
+            with self.subTest(line=line):
+                self.assertNotIn(end, export_session.clean(line))
+
     def test_a_removed_character_never_joins_a_token_to_a_word(self):
         ghp = 'gh' + 'p_' + ALNUM
         for scrub in (export_session.clean, export_session.redact):
