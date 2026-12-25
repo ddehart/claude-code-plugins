@@ -58,6 +58,9 @@ The export script is located at:
 python3 <plugin-dir>/skills/session-export/scripts/export-session.py <session-file.jsonl> <output-path.txt>
 ```
 
+Add `--full` when the export will be the only copy of the session, such as an archive a knowledge graph
+extracts from. It keeps every tool result, edit and written file whole; without it they are shortened.
+
 ### 4. Report Results
 
 After export, report:
@@ -72,8 +75,11 @@ The export produces UI-style readable text with:
 - User messages prefixed with `>`
 - Assistant messages with `⏺` bullets
 - Tool uses formatted with `⎿` markers
-- Concise output (truncates long file contents)
-- Filtered meta messages and command tags
+- Messages sent while Claude was working, and slash commands with their arguments, as user messages
+- Answers to Claude's questions, never shortened
+- Reports handed back by other agents, marked `◆ Message from another agent`
+- Concise output (shortens long tool results; `--full` keeps them)
+- Context loaded by the app, terminal colors and control characters left out
 - Credentials redacted to `[REDACTED]`, so exports are safe to commit:
   - Keyed secrets, keeping the name: `NAME=value`, `Name = value` when the value looks like a
     credential (INI, WireGuard), `"name": value` (JSON), `name: value` at line
@@ -100,7 +106,7 @@ The export produces UI-style readable text with:
     have no such limit.
   - URL passwords longer than 1,024 characters, or containing a space or quote.
   - Secrets under names that don't end in one of the listed suffixes, in formats not listed above.
-  Tests: `python3 -m unittest test_export_session.py` from `scripts/`.
+  Tests: `python3 -m unittest test_export_session test_export_fidelity` from `scripts/`.
 
 ## Examples
 

@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 # Get home directory dynamically
@@ -218,6 +219,12 @@ def redact(text):
     return text
 
 
+# Terminal color codes, and control characters other than tab and newline: one
+# NUL makes git treat the whole export as binary, which hides it from diffs and
+# secret scanning.
+CONTROL_CHARACTERS = re.compile(r'\x1b\[[0-9;]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]')
+
+
 def generate_edit_diff(old_string, new_string, max_lines=15):
     """Generate a simple diff showing added/removed lines.
 
@@ -289,6 +296,10 @@ def format_tool_params(params, tool_name=''):
     return '\n      '.join(formatted)
 
 
+def indent(text):
+    return '\n'.join('  ' + line for line in text.split('\n'))
+
+
 def format_tool_result(content):
     """Format tool result content - keep it concise, match native format."""
     if isinstance(content, str):
@@ -312,9 +323,7 @@ def format_tool_result(content):
             return '  ' + content[:500] + "..."
 
         # Short results - indent them
-        if '\n' in content:
-            return '\n'.join('  ' + line for line in content.split('\n'))
-        return '  ' + content
+        return indent(content)
     elif isinstance(content, list):
         return '\n'.join(format_tool_result(c) for c in content)
     return str(content)
@@ -402,35 +411,79 @@ def format_header(info):
     return '\n'.join(lines)
 
 
-def format_user_message(entry):
-    """Format a user message."""
-    msg = entry.get('message', {})
-    content = msg.get('content', '')
+def content_text(content):
+    """The readable text of a message's content: a string, or a list of blocks."""
+    if isinstance(content, str):
+        return content
+    parts = []
+    for block in content if isinstance(content, list) else []:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict) and block.get('type') == 'text':
+            parts.append(block.get('text', ''))
+        elif isinstance(block, dict) and block.get('type') in ('image', 'document'):
+            parts.append(f"[{block['type']}]")
+    return '\n'.join(parts)
 
-    # Skip meta messages (like context dumps, command outputs)
-    if entry.get('isMeta'):
+
+def format_command(text):
+    """`/name arguments` for a slash command the user ran, or None."""
+    name = re.search(r'<command-name>(.*?)</command-name>', text, re.DOTALL)
+    if not name:
+        return None
+    args = re.search(r'<command-args>(.*?)</command-args>', text, re.DOTALL)
+    return f"{name.group(1).strip()} {args.group(1).strip() if args else ''}".strip()
+
+
+def format_message(text, origin):
+    """What someone sent: the user, or another agent handing something back."""
+    if not text.strip():
+        return None
+    if origin == 'peer':
+        return f"◆ Message from another agent:\n{text}"
+    if origin == 'task-notification':
+        return f"◆ Notification:\n{text}"
+    return f"> {text}"
+
+
+def format_user_message(entry):
+    """Format a message sent to Claude. Tool results are formatted separately."""
+    content = entry.get('message', {}).get('content', '')
+    origin = (entry.get('origin') or {}).get('kind')
+
+    # Meta entries are context the app loaded, unless another agent sent them
+    if entry.get('isMeta') and origin not in ('peer', 'task-notification'):
         return None
 
-    # Skip command tags whether meta or not
-    if isinstance(content, str):
-        if any(tag in content for tag in ['<command-name>', '<local-command-stdout>', '<command-args>', '<command-message>']):
+    if isinstance(content, list) and any(
+            isinstance(block, dict) and block.get('type') == 'tool_result' for block in content):
+        return None
+
+    text = content_text(content)
+
+    if not origin or origin == 'human':
+        command = format_command(text)
+        if command:
+            return f"> {command}"
+        if any(tag in text for tag in ['<local-command-stdout>', '<command-args>', '<command-message>']):
             return None
 
-    # Skip tool results - they're handled separately
-    if isinstance(content, list):
-        for block in content:
-            if isinstance(block, dict) and block.get('type') == 'tool_result':
-                return None
-
     # Skip content that's just raw tool result JSON
-    if isinstance(content, str) and content.startswith("[{'tool_use_id'"):
+    if text.startswith("[{'tool_use_id'"):
         return None
 
-    # Format regular user message (no ⎿ marker per native format)
-    return f"> {content}"
+    return format_message(text, origin)
 
 
-def format_assistant_message(entry):
+def queued_message(entry):
+    """(text, origin) of a message sent while Claude was working, or None."""
+    attachment = entry.get('attachment') or {}
+    if entry.get('type') != 'attachment' or attachment.get('type') != 'queued_command':
+        return None
+    return content_text(attachment.get('prompt', '')), (attachment.get('origin') or {}).get('kind')
+
+
+def format_assistant_message(entry, full=False):
     """Format an assistant message with tool uses."""
     msg = entry.get('message', {})
     content = msg.get('content', [])
@@ -481,15 +534,17 @@ def format_assistant_message(entry):
                 old_string = tool_input.get('old_string', '')
                 new_string = tool_input.get('new_string', '')
 
-                diff_lines, added, removed = generate_edit_diff(old_string, new_string)
+                limit = 2 * (old_string.count('\n') + new_string.count('\n') + 2) if full else 15
+                diff_lines, added, removed = generate_edit_diff(old_string, new_string, limit)
 
                 lines.append(f"⏺ Update({filename})")
                 lines.append(f"  ⎿  Added {added} lines, removed {removed} lines")
 
                 # Show diff preview (indented)
-                for diff_line in diff_lines[:10]:  # Limit to 10 lines
+                shown = diff_lines if full else diff_lines[:10]
+                for diff_line in shown:
                     lines.append(f"     {diff_line}")
-                if len(diff_lines) > 10:
+                if len(diff_lines) > len(shown):
                     lines.append(f"     ... ({len(diff_lines) - 10} more diff lines)")
             elif tool_name == 'Write':
                 # For writes, just show the file
@@ -498,6 +553,8 @@ def format_assistant_message(entry):
                 filename = Path(file_path).name if file_path else 'file'
                 lines.append(f"⏺ Write({filename} - {content_lines} lines)")
                 lines.append("  ⎿  ")
+                if full:
+                    lines.extend('     ' + line for line in tool_input.get('content', '').split('\n'))
             elif tool_name == 'Bash':
                 # For Bash, show raw command (no description label)
                 command = tool_input.get('command', '')
@@ -521,8 +578,11 @@ def format_assistant_message(entry):
     return '\n'.join(lines) if lines else None
 
 
-def format_tool_result_entry(entry):
-    """Format tool result from a user entry - match native format (no blank line after ⎿)."""
+def format_tool_result_entry(entry, keep_whole=()):
+    """Format tool result from a user entry - match native format (no blank line after ⎿).
+
+    keep_whole: ids of the tool calls whose results are never shortened, or None for all.
+    """
     msg = entry.get('message', {})
     content = msg.get('content', [])
 
@@ -559,7 +619,8 @@ def format_tool_result_entry(entry):
                                     lines.append(line)
             # Handle string results
             elif isinstance(result_content, str):
-                formatted = format_tool_result(result_content)
+                whole = keep_whole is None or block.get('tool_use_id') in keep_whole
+                formatted = indent(result_content) if whole else format_tool_result(result_content)
                 if formatted:
                     # Add result lines directly (no extra indent per native format)
                     lines.append(formatted)
@@ -567,8 +628,13 @@ def format_tool_result_entry(entry):
     return '\n'.join(lines) if lines else None
 
 
-def export_session(jsonl_path, output_path):
-    """Export JSONL session to UI-style readable text format."""
+def export_session(jsonl_path, output_path, full=False):
+    """Export JSONL session to UI-style readable text format.
+
+    What people said and what they decided is always kept whole. full=True also
+    keeps every tool result, edit and written file, for an export that will be
+    the only copy of the session.
+    """
 
     # Read and parse JSONL file with error handling
     try:
@@ -597,8 +663,19 @@ def export_session(jsonl_path, output_path):
     output_lines = []
     output_lines.append(format_header(info))
 
+    # Answers to Claude's questions are decisions: never shortened
+    questions = {block.get('id') for entry in entries if entry.get('type') == 'assistant'
+                 for block in entry.get('message', {}).get('content', [])
+                 if isinstance(block, dict) and block.get('name') == 'AskUserQuestion'}
+    keep_whole = None if full else questions
+
+    # A message sent while Claude was working can be stored twice: as an
+    # attachment, and as the user entry it later became
+    recorded = Counter(content_text(entry.get('message', {}).get('content', '')).strip()
+                       for entry in entries if entry.get('type') == 'user')
+
     # Process entries in order
-    for i, entry in enumerate(entries):
+    for entry in entries:
         entry_type = entry.get('type', '')
 
         # Handle compaction boundary - add visual separator
@@ -607,39 +684,35 @@ def export_session(jsonl_path, output_path):
             output_lines.append(" Conversation compacted · ctrl+o for history ")
             output_lines.append("═" * 80)
             output_lines.append("")
-            continue
 
-        if entry_type == 'user':
-            formatted = format_user_message(entry)
+        elif entry_type == 'user':
+            formatted = format_user_message(entry) or format_tool_result_entry(entry, keep_whole)
             if formatted:
                 output_lines.append(formatted)
-                # Add blank line after user message (matches native format)
+                # Add blank line after the block (matches native format)
                 output_lines.append("")
 
         elif entry_type == 'assistant':
-            formatted = format_assistant_message(entry)
+            formatted = format_assistant_message(entry, full)
             if formatted:
                 output_lines.append(formatted)
 
-        # Check next entry for tool results
-        if i + 1 < len(entries) and entries[i + 1].get('type') == 'user':
-            next_msg = entries[i + 1].get('message', {})
-            if isinstance(next_msg.get('content'), list):
-                for block in next_msg['content']:
-                    if isinstance(block, dict) and block.get('type') == 'tool_result':
-                        formatted = format_tool_result_entry(entries[i + 1])
-                        if formatted:
-                            output_lines.append(formatted)
-                            # Add blank line after tool result block (matches native format)
-                            output_lines.append("")
-                        break
+        elif queued_message(entry):
+            text, origin = queued_message(entry)
+            if recorded[text.strip()] > 0:
+                recorded[text.strip()] -= 1
+                continue
+            formatted = format_message(text, origin)
+            if formatted:
+                output_lines.append(formatted)
+                output_lines.append("")
 
     # Write to file with error handling
     output_path = Path(output_path)
     try:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with open(output_path, 'w') as f:
-            f.write(redact('\n'.join(output_lines)))
+            f.write(redact(CONTROL_CHARACTERS.sub('', '\n'.join(output_lines))))
     except PermissionError:
         print(f"✗ Error: Permission denied writing to: {output_path}")
         sys.exit(1)
@@ -654,13 +727,14 @@ def export_session(jsonl_path, output_path):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2:
-        print("Usage: python export-session.py <session-file.jsonl> [output.txt]")
+    options = [arg for arg in sys.argv[1:] if arg.startswith('--')]
+    paths = [arg for arg in sys.argv[1:] if not arg.startswith('--')]
+    if not paths or len(paths) > 2 or set(options) - {'--full'}:
+        print("Usage: python export-session.py [--full] <session-file.jsonl> [output.txt]")
+        print("\n--full keeps every tool result, edit and written file whole. Use it when the")
+        print("export will be the only copy of the session.")
         print("\nExample:")
         print("  python export-session.py ~/.claude/projects/.../session-id.jsonl output.txt")
         sys.exit(1)
 
-    jsonl_path = sys.argv[1]
-    output_path = sys.argv[2] if len(sys.argv) > 2 else 'session-transcript.txt'
-
-    export_session(jsonl_path, output_path)
+    export_session(paths[0], paths[1] if len(paths) > 1 else 'session-transcript.txt', full='--full' in options)

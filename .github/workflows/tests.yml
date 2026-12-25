@@ -1,0 +1,21 @@
+name: Script tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  meta-claude:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: session-export
+        working-directory: plugins/meta-claude/skills/session-export/scripts
+        run: python3 -m unittest test_export_session test_export_fidelity
+      - name: session-chronicle
+        working-directory: plugins/meta-claude/skills/session-chronicle/scripts
+        run: python3 -m unittest test_deep_review_status

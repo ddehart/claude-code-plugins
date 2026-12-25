@@ -136,6 +136,9 @@ class ToolOutput(unittest.TestCase):
         out = export(use('Bash', {'command': 'x'}), result('a\x00b\x07c\tok'))
         self.assertIn('abc\tok', out)
 
+    def test_terminal_colors_are_removed_whole(self):
+        self.assertIn('  FAIL now', export(use('Bash', {'command': 'x'}), result('\x1b[31mFAIL\x1b[0m now')))
+
 
 class CommandLine(unittest.TestCase):
     def run_it(self, *args):
