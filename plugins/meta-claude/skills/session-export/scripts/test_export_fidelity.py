@@ -257,6 +257,13 @@ class SecretsBehindPrefixes(unittest.TestCase):
                 self.assertNotIn(ALNUM[24:], out)
                 self.assertIn('[REDACTED] done\n', out)
 
+    def test_a_secret_that_starts_like_a_prefix(self):
+        bot = '1234567' + '890:' + (ALNUM * 2)[:35]
+        self.assertEqual(export_session.clean(f'{bot}\n3\t{bot}'), '[REDACTED]\n3\t[REDACTED]')
+
+    def test_a_secret_found_inside_another_ends_with_the_longer_one(self):
+        self.assertEqual(export_session.replace_ranges('0123456789', [(4, 5), (2, 8), (8, 9)]), '01[REDACTED]9')
+
     def test_only_the_key_loses_its_line_numbers(self):
         lines = ['first', *self.ARMOR, 'last']
         out = export(use('Read', {'file_path': '/k'}), result('\n'.join(f'{n}\t{line}' for n, line in enumerate(lines, 1))), full=True)
@@ -271,7 +278,7 @@ class SecretsBehindPrefixes(unittest.TestCase):
         self.assertEqual(self.leaks(queued(report, 'peer')), [])
 
     def test_a_bare_return_in_a_written_file_is_still_a_line_break(self):
-        self.assertIn('one\n', export(use('Write', {'file_path': '/a', 'content': 'one\rtwo'}), full=True))
+        self.assertIn('     one\n     two', export(use('Write', {'file_path': '/a', 'content': 'one\rtwo'}), full=True))
 
     def test_control_characters_next_to_a_secret(self):
         ghp, aws = 'gh' + 'p_' + ALNUM, 'AK' + 'IA' + 'ABCDEFGHIJ234567'

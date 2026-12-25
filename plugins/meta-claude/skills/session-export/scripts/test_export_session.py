@@ -247,7 +247,7 @@ class PrivateKeyTest(RedactAssertions):
                 f'before\n{SSH_BEGIN}\n[REDACTED]\n{SSH_END}\nafter',
             # Indented the way the exporter indents tool results
             '\n'.join('  ' + line for line in [SSH_BEGIN, *KEY_LINES, SSH_END]):
-                f'  {SSH_BEGIN}\n[REDACTED]\n{SSH_END}',
+                f'  {SSH_BEGIN}\n  [REDACTED]\n  {SSH_END}',
             # JSON-escaped on one line (a service-account file, a dumped config)
             f'"{ESCAPED_KEY}"': f'"{ESCAPED_KEY_REDACTED}"',
         })
@@ -255,8 +255,8 @@ class PrivateKeyTest(RedactAssertions):
     def test_cut_off_block_without_end_line(self):
         self.assertRedacts({
             f'{SSH_BEGIN}\n  {KEY_LINES[0]}\n  {KEY_LINES[1]}\n    ... (12 more lines)\n\n⏺ Next':
-                f'{SSH_BEGIN}\n[REDACTED]\n    ... (12 more lines)\n\n⏺ Next',
-            f'{SSH_BEGIN}\n  {KEY_LINES[0]}\n\n⏺ Next': f'{SSH_BEGIN}\n[REDACTED]\n\n⏺ Next',
+                f'{SSH_BEGIN}\n  [REDACTED]\n    ... (12 more lines)\n\n⏺ Next',
+            f'{SSH_BEGIN}\n  {KEY_LINES[0]}\n\n⏺ Next': f'{SSH_BEGIN}\n  [REDACTED]\n\n⏺ Next',
         })
 
     def test_encrypted_and_pgp_blocks(self):
@@ -276,7 +276,7 @@ class PrivateKeyTest(RedactAssertions):
             f'HOME=/home/u\nSSH_PRIVATE_KEY={SSH_BEGIN}\n{BODY}\n{SSH_END}\nPATH=/bin':
                 f'HOME=/home/u\nSSH_PRIVATE_KEY={SSH_BEGIN}\n[REDACTED]\n{SSH_END}\nPATH=/bin',
             f'private_key: {SSH_BEGIN}\n  {BODY}\n  {SSH_END}':
-                f'private_key: {SSH_BEGIN}\n[REDACTED]\n{SSH_END}',
+                f'private_key: {SSH_BEGIN}\n  [REDACTED]\n  {SSH_END}',
             f'{{"private_key": "{ESCAPED_KEY}"}}': f'{{"private_key": "{ESCAPED_KEY_REDACTED}"}}',
         })
 
@@ -469,7 +469,7 @@ class ExportRedactionTest(unittest.TestCase):
         self.assertIn('/proc/4242/environ', text)
         self.assertIn('cat ~/.config/gws/credentials.json', text)
         self.assertIn('postgres://app:[REDACTED]@db/app', text)
-        self.assertIn(f'{SSH_BEGIN}\n[REDACTED]\n{SSH_END}', text)
+        self.assertIn(f'{SSH_BEGIN}\n  [REDACTED]\n  {SSH_END}', text)
 
 
 if __name__ == '__main__':

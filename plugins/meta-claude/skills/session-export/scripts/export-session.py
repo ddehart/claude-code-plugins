@@ -6,6 +6,7 @@ Mimics the output of the /export command.
 Requires Python 3.6+ (for f-strings and pathlib).
 """
 
+import bisect
 import json
 import os
 import re
@@ -21,6 +22,11 @@ HOME_DIR = os.path.expanduser("~")
 # JSONL. Keyed secrets keep their name and quotes so the transcript still reads
 # sensibly; only the value becomes [REDACTED].
 REDACTED = '[REDACTED]'
+
+# Stands in for each character of a secret while the patterns run, so positions
+# never move and what one reading of the text finds can be applied to another.
+# U+FFFE is never assigned to a character.
+MASK = '\ufffe'
 
 # A key that names a secret: anything ending in api_key / access_key /
 # secret_key / private_key / token / secret / password / credentials
@@ -92,17 +98,21 @@ _BARE_TOKEN_PATTERNS = [
 ]
 
 
-def _redact_value(match):
-    """Replace a secret value, keeping its name, separator, and quotes."""
+def _mask(match, start, end):
+    """The match, with string positions start to end masked."""
+    return match.string[match.start():start] + MASK * (end - start) + match.string[end:match.end()]
+
+
+def _mask_value(match):
+    """Mask a secret value, keeping its name, separator, and quotes."""
     opening, inner, closing = _VALUE_QUOTES.fullmatch(match.group('value')).groups()
-    # Skip references and placeholders, values an earlier pass already redacted
-    # (a bare value stops at `]`, so it reads `[REDACTED`), and the lone
-    # `-----BEGIN` word the key-block pass leaves in `KEY=-----BEGIN ...`
-    # (_redact_pem keeps that line, so the coupling is to its output shape).
-    if (not inner or '[REDACTED' in inner or inner == '-----BEGIN'
+    # Skip references and placeholders, values already masked by an earlier
+    # pattern or redacted before this ran, and the lone `-----BEGIN` word the
+    # key-block pattern leaves in `KEY=-----BEGIN ...`.
+    if (not inner or MASK in inner or REDACTED[:-1] in inner or inner == '-----BEGIN'
             or _PLACEHOLDER.fullmatch(inner)):
         return match.group(0)
-    return match.string[match.start():match.start('value')] + opening + REDACTED + closing
+    return _mask(match, match.start('value') + len(opening), match.end('value') - len(closing))
 
 
 # A private key block (PEM, OpenSSH, PGP): the BEGIN line, then body lines of
@@ -123,21 +133,20 @@ _PEM_LINE = (
 _PEM_BLOCK = re.compile(
     rf'(?P<begin>-----BEGIN {_PEM_LABEL})'
     rf'(?:(?P<sep>{_PEM_NEWLINE}){_PEM_LINE})*'
-    rf'(?:{_PEM_NEWLINE}(?P<end>-----END {_PEM_LABEL}))?'
+    rf'(?:(?P<body_end>{_PEM_NEWLINE})-----END {_PEM_LABEL})?'
 )
 
 
-def _redact_pem(match):
-    """Keep a key block's BEGIN and END lines; replace the body.
-
-    _redact_value skips the `-----BEGIN` this leaves behind; keep the two in step.
-    """
+def _mask_pem(match):
+    """Mask a key block's body, keeping its BEGIN and END lines."""
     if match.group('sep') is None:  # just the armor line, e.g. a grep pattern
         return match.group(0)
-    sep = match.group('sep')
-    sep = '\\n' if sep.startswith('\\') else ' ' if sep == ' ' else '\n'
-    end = sep + match.group('end') if match.group('end') else ''
-    return match.group('begin') + sep + REDACTED + end
+    start = re.compile(_PEM_NEWLINE).match(match.string, match.end('begin')).end()
+    return _mask(match, start, match.start('body_end') if match.group('body_end') else match.end())
+
+
+def _mask_all(match):
+    return _mask(match, match.start(), match.end())
 
 
 # The password in scheme://user:password@host (postgres://, https://, and
@@ -162,7 +171,7 @@ _URL_CREDENTIAL = re.compile(
 # JSON's `\u0026`. Its value runs to the first character outside the rule's
 # alphabet, so a token followed by `,`, `|`, `]`, or an escaped `\n` is still
 # caught. Every rule needs a digit in the value. The separator is part of the
-# match but not of the value, and _redact_value keeps everything before the
+# match but not of the value, and _mask_value keeps everything before the
 # value, so it survives.
 def _query_token(names, chars, min_len, guard=''):
     return re.compile(
@@ -201,71 +210,92 @@ _QUERY_TOKEN_PATTERNS = [
 # from under a key body, and a URL keeps its structure with only the secret
 # part replaced. Keyed patterns run next, so `GITHUB_TOKEN=ghp_...` keeps its
 # name. Shape-only patterns run last. A later pass leaves alone what
-# an earlier one already redacted (see _redact_value).
+# an earlier one already masked (see _mask_value).
 REDACTION_PATTERNS = (
-    [(_PEM_BLOCK, _redact_pem), (_URL_CREDENTIAL, _redact_value)]
-    + [(p, _redact_value) for p in _QUERY_TOKEN_PATTERNS]
-    + [(re.compile(p), _redact_value) for p in _KEYED_PATTERNS]
-    + [(re.compile(rf'(?i)\b((?:bearer|basic)[ \t]+){_OPAQUE_TOKEN}{{16,}}=*'), r'\1' + REDACTED)]
-    + [(re.compile(p), REDACTED) for p in _BARE_TOKEN_PATTERNS]
+    [(_PEM_BLOCK, _mask_pem), (_URL_CREDENTIAL, _mask_value)]
+    + [(p, _mask_value) for p in _QUERY_TOKEN_PATTERNS]
+    + [(re.compile(p), _mask_value) for p in _KEYED_PATTERNS]
+    + [(re.compile(rf'(?i)\b(?:bearer|basic)[ \t]+(?P<value>{_OPAQUE_TOKEN}{{16,}}=*)'), _mask_value)]
+    + [(re.compile(p), _mask_all) for p in _BARE_TOKEN_PATTERNS]
 )
+
+
+def secret_ranges(text, gaps=()):
+    """Where text holds credential-shaped substrings, as (start, end) pairs.
+
+    gaps: (start, end) pairs, in order, to read as if they weren't there. A
+    secret on both sides of a gap covers the gap too.
+    """
+    pieces, view_starts, text_starts, at, size = [], [], [], 0, 0
+    for start, end in [*gaps, (len(text), len(text))]:
+        if start > at:
+            pieces.append(text[at:start])
+            view_starts.append(size)
+            text_starts.append(at)
+            size += start - at
+        at = end
+    view = ''.join(pieces)
+    for pattern, mask in REDACTION_PATTERNS:
+        view = pattern.sub(mask, view)
+
+    def in_text(position):
+        piece = bisect.bisect_right(view_starts, position) - 1
+        return text_starts[piece] + position - view_starts[piece]
+
+    return [(in_text(m.start()), in_text(m.end() - 1) + 1) for m in re.finditer(MASK + '+', view)]
+
+
+def replace_ranges(text, ranges):
+    """text with [REDACTED] for each range; ranges that touch become one."""
+    out, at = [], 0
+    for start, end in sorted(ranges):
+        if start > at or not out:
+            out += [text[at:start], REDACTED]
+        at = max(at, end)
+    return ''.join(out) + text[at:]
 
 
 def redact(text):
     """Replace credential-shaped substrings with [REDACTED]."""
-    for pattern, replacement in REDACTION_PATTERNS:
-        text = pattern.sub(replacement, text)
-    return text
+    text = text.replace(MASK, '')
+    return replace_ranges(text, secret_ranges(text))
 
 
-# Terminal control sequences (titles, colors, cursor moves), then the control
-# characters left over, tab and newline aside. One NUL makes git treat the whole
-# export as binary, which hides it from diffs and secret scanning.
-TERMINAL_SEQUENCES = re.compile(r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b.')
-CONTROL_CHARACTERS = re.compile(r'[\x01-\x08\x0b-\x1f\x7f]')
+# Terminal control sequences (titles, character sets, colors, cursor moves), and
+# control characters left over, tab and newline aside. One NUL makes git treat the
+# whole export as binary, which hides it from diffs and secret scanning.
+CONTROLS = re.compile(
+    r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[ -/]+[0-~]|\x1b.'
+    r'|[\x01-\x08\x0b-\x1f\x7f]'
+)
 
 # A progress bar redraws with \r, and /proc/<pid>/environ separates with NUL
 NEWLINES = re.compile(r'\r\n|\r|\x00')
 
-# What Read, grep and a diff put in front of a line. It hides line-start
-# patterns, and private key blocks, from redact().
-LINE_PREFIX = re.compile(r'[ \t]*(?:\d+(?:→|\t)|[+-]|[^\s:]+:\d+:|\S+-\d+-)')
-
-
-def redact_behind_prefixes(text):
-    """redact() for runs of lines that each start with a number, a file name or
-    a diff sign. When a key block shrinks to one line, that run loses its prefixes."""
-    done, run = [], []
-
-    def finish_run():
-        if run:
-            bodies = '\n'.join(body for _, body in run)
-            clean = redact(bodies)
-            lines = clean.split('\n')
-            if len(lines) == len(run):
-                done.extend(prefix + line for (prefix, _), line in zip(run, lines))
-            else:
-                done.extend('  ' + line for line in lines)
-            run.clear()
-
-    for line in text.split('\n'):
-        prefix = LINE_PREFIX.match(line)
-        if prefix:
-            run.append((prefix.group(), line[prefix.end():]))
-        else:
-            finish_run()
-            done.append(line)
-    finish_run()
-    return '\n'.join(done)
+# What Read, grep and a diff put in front of a line, up to two deep (a numbered
+# view of grep output). It hides line-start patterns and private key blocks.
+LINE_PREFIX = re.compile(
+    r'(?m)^(?:[ \t]*(?:\d+(?:→|\t|:|-)|[+-](?!-{4}(?:BEGIN|END) )|[^:\n]{1,200}:\d+:'
+    r'|\S+-\d+-|(?=[^:\n]*[./])[^:\n]{1,200}:)){1,2}'
+)
 
 
 def clean(text):
-    """Text that is safe to write: no control characters, credentials redacted."""
-    text = NEWLINES.sub('\n', text)
-    # Redact while a NUL still marks each removed sequence, so a token next to one
-    # keeps its boundary, and again once a token split by one is whole
-    text = redact(TERMINAL_SEQUENCES.sub('\x00', text)).replace('\x00', '')
-    return redact_behind_prefixes(redact(CONTROL_CHARACTERS.sub('', text)))
+    """Text that is safe to write: no control characters, credentials redacted.
+
+    A credential is looked for in three readings of the text: with a mark left
+    where each control sequence was, so a token beside one keeps its boundary;
+    with the sequences gone, so a token split by one is whole; and with line
+    prefixes gone too.
+    """
+    marked = CONTROLS.sub('\x00', NEWLINES.sub('\n', text.replace(MASK, '')))
+    plain = marked.replace('\x00', '')
+    ranges = secret_ranges(plain) + secret_ranges(plain, [m.span() for m in LINE_PREFIX.finditer(plain)])
+    marks = [m.start() for m in re.finditer('\x00', marked)]
+    if marks:
+        ranges += [(start - bisect.bisect_left(marks, start), end - bisect.bisect_left(marks, end))
+                   for start, end in secret_ranges(marked)]
+    return replace_ranges(plain, ranges)
 
 
 def generate_edit_diff(old_string, new_string, max_lines=15):
@@ -457,14 +487,16 @@ def format_header(info):
 def content_text(content):
     """The readable text of a message's content: a string, or a list of blocks."""
     if isinstance(content, str):
-        return NEWLINES.sub('\n', content)
+        content = [content]
     parts = []
     for block in content if isinstance(content, list) else []:
         if isinstance(block, str):
             parts.append(block)
         elif isinstance(block, dict) and block.get('type') == 'text':
             parts.append(block.get('text', ''))
-        elif isinstance(block, dict) and block.get('type') in ('image', 'document'):
+        elif isinstance(block, dict) and block.get('type') == 'tool_reference':
+            parts.append(f"[tool_reference: {block.get('tool_name', '')}]")
+        elif isinstance(block, dict) and block.get('type') not in (None, 'tool_result'):
             parts.append(f"[{block['type']}]")
     return NEWLINES.sub('\n', '\n'.join(parts))
 
@@ -584,8 +616,8 @@ def format_assistant_message(entry, full=False):
                 # For edits, show file and diff summary
                 file_path = tool_input.get('file_path', '')
                 filename = Path(file_path).name if file_path else 'file'
-                old_string = tool_input.get('old_string', '')
-                new_string = tool_input.get('new_string', '')
+                old_string = content_text(tool_input.get('old_string', ''))
+                new_string = content_text(tool_input.get('new_string', ''))
 
                 diff_lines, added, removed = generate_edit_diff(
                     old_string, new_string, sys.maxsize if full else 15)
@@ -607,7 +639,7 @@ def format_assistant_message(entry, full=False):
                 lines.append(f"⏺ Write({filename} - {content_lines} lines)")
                 lines.append("  ⎿  ")
                 if full:
-                    lines.extend('     ' + line for line in tool_input.get('content', '').split('\n'))
+                    lines.extend('     ' + line for line in content_text(tool_input.get('content', '')).split('\n'))
             elif tool_name == 'Bash':
                 # For Bash, show raw command (no description label)
                 command = tool_input.get('command', '')
@@ -636,13 +668,14 @@ DECISION_TOOLS = ('AskUserQuestion', 'ExitPlanMode')
 REFUSAL = "The user doesn't want to"
 
 
-def saved_output(entry):
+def saved_output(entry, stub):
     """The whole of a result that was too large for the session file, or None."""
     stored = entry.get('toolUseResult')
-    if not isinstance(stored, dict):
-        return None
-    path = stored.get('persistedOutputPath')
-    if isinstance(path, str):
+    stored = stored if isinstance(stored, dict) else {}
+    named = re.search(r'Full output saved to: (.+)', stub)
+    for path in (stored.get('persistedOutputPath'), named and named.group(1).strip()):
+        if not isinstance(path, str):
+            continue
         # Only Claude Code's own files: the path comes from the session file
         real, root = os.path.realpath(path), os.path.realpath(os.path.join(HOME_DIR, '.claude', 'projects'))
         if real.startswith(root + os.sep) and os.path.isfile(real):
@@ -668,7 +701,7 @@ def format_tool_result_entry(entry, decisions=(), full=False):
         text = content_text(result)
 
         if full and text.startswith('<persisted-output>'):
-            text = saved_output(entry) or text + '\n[The rest of this output is missing: its file is gone.]'
+            text = saved_output(entry, text) or text + '\n[The rest of this output is missing: its file is gone or unreadable.]'
 
         if full or block.get('tool_use_id') in decisions or text.startswith(REFUSAL):
             if text:

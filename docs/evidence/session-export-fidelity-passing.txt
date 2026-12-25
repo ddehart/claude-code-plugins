@@ -6,20 +6,27 @@ test_answers_are_never_cut (test_export_fidelity.Decisions.test_answers_are_neve
 test_a_report_handed_back_by_a_subagent (test_export_fidelity.OtherAgents.test_a_report_handed_back_by_a_subagent) ... ok
 test_context_loaded_by_the_app_stays_out (test_export_fidelity.OtherAgents.test_context_loaded_by_the_app_stays_out) ... ok
 test_a_bare_return_in_a_written_file_is_still_a_line_break (test_export_fidelity.SecretsBehindPrefixes.test_a_bare_return_in_a_written_file_is_still_a_line_break) ... ok
+test_a_color_code_inside_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_a_color_code_inside_a_secret) ... ok
+test_a_key_that_an_edit_only_partly_changes (test_export_fidelity.SecretsBehindPrefixes.test_a_key_that_an_edit_only_partly_changes) ... ok
 test_a_numbered_key_inside_an_agents_report (test_export_fidelity.SecretsBehindPrefixes.test_a_numbered_key_inside_an_agents_report) ... ok
+test_a_secret_found_inside_another_ends_with_the_longer_one (test_export_fidelity.SecretsBehindPrefixes.test_a_secret_found_inside_another_ends_with_the_longer_one) ... ok
+test_a_secret_that_starts_like_a_prefix (test_export_fidelity.SecretsBehindPrefixes.test_a_secret_that_starts_like_a_prefix) ... ok
 test_control_characters_next_to_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_control_characters_next_to_a_secret) ... ok
 test_edits (test_export_fidelity.SecretsBehindPrefixes.test_edits) ... ok
 test_line_numbers_survive_when_nothing_is_secret (test_export_fidelity.SecretsBehindPrefixes.test_line_numbers_survive_when_nothing_is_secret) ... ok
 test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) ... ok
+test_only_the_key_loses_its_line_numbers (test_export_fidelity.SecretsBehindPrefixes.test_only_the_key_loses_its_line_numbers) ... ok
 test_control_characters_do_not_make_the_export_binary (test_export_fidelity.ToolOutput.test_control_characters_do_not_make_the_export_binary) ... ok
 test_full_brings_back_output_that_was_saved_to_its_own_file (test_export_fidelity.ToolOutput.test_full_brings_back_output_that_was_saved_to_its_own_file) ... ok
 test_full_keeps_a_result_that_mentions_an_interruption (test_export_fidelity.ToolOutput.test_full_keeps_a_result_that_mentions_an_interruption) ... ok
 test_full_keeps_edits_and_written_files (test_export_fidelity.ToolOutput.test_full_keeps_edits_and_written_files) ... ok
 test_full_keeps_every_line_of_a_result (test_export_fidelity.ToolOutput.test_full_keeps_every_line_of_a_result) ... ok
 test_full_keeps_results_stored_as_blocks (test_export_fidelity.ToolOutput.test_full_keeps_results_stored_as_blocks) ... ok
+test_full_names_blocks_it_cannot_show (test_export_fidelity.ToolOutput.test_full_names_blocks_it_cannot_show) ... ok
 test_full_still_redacts (test_export_fidelity.ToolOutput.test_full_still_redacts) ... ok
 test_progress_output_reads_as_lines (test_export_fidelity.ToolOutput.test_progress_output_reads_as_lines) ... ok
 test_results_after_a_compaction_are_kept (test_export_fidelity.ToolOutput.test_results_after_a_compaction_are_kept) ... ok
+test_saved_output_is_found_from_the_stub_when_the_record_has_no_path (test_export_fidelity.ToolOutput.test_saved_output_is_found_from_the_stub_when_the_record_has_no_path) ... ok
 test_terminal_colors_are_removed_whole (test_export_fidelity.ToolOutput.test_terminal_colors_are_removed_whole) ... ok
 test_the_reading_view_still_shortens_tool_output (test_export_fidelity.ToolOutput.test_the_reading_view_still_shortens_tool_output) ... ok
 test_a_message_about_a_command_tag_is_kept_whole (test_export_fidelity.WhatPeopleSaid.test_a_message_about_a_command_tag_is_kept_whole) ... ok
@@ -62,6 +69,6 @@ test_raw_base64_signature (test_export_session.UrlQueryTokenTest.test_raw_base64
 test_token_followed_by_any_punctuation (test_export_session.UrlQueryTokenTest.test_token_followed_by_any_punctuation) ... ok
 
 ----------------------------------------------------------------------
-Ran 62 tests in 0.538s
+Ran 69 tests in 0.644s
 
 OK
