@@ -1,0 +1,6 @@
+00f88093  messages sent mid-turn: 3 in the session; 1.9.0 kept 0, the new version keeps 3
+00f88093  answers to questions: 8 in the session; 1.9.0 kept 1, the new version keeps 8
+00f88093  reports from other agents: 31 in the session; 1.9.0 kept 0, the new version keeps 31
+d4c9bf61  messages sent mid-turn: 2 in the session; 1.9.0 kept 0, the new version keeps 2
+d4c9bf61  answers to questions: 13 in the session; 1.9.0 kept 1, the new version keeps 13
+d4c9bf61  reports from other agents: 2 in the session; 1.9.0 kept 0, the new version keeps 2

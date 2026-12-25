@@ -6,6 +6,7 @@ Mimics the output of the /export command.
 Requires Python 3.6+ (for f-strings and pathlib).
 """
 
+import bisect
 import json
 import os
 import re
@@ -21,6 +22,11 @@ HOME_DIR = os.path.expanduser("~")
 # JSONL. Keyed secrets keep their name and quotes so the transcript still reads
 # sensibly; only the value becomes [REDACTED].
 REDACTED = '[REDACTED]'
+
+# Stands in for each character of a secret while the patterns run, so positions
+# never move and what one reading of the text finds can be applied to another.
+# U+FFFE is never assigned to a character.
+MASK = '\ufffe'
 
 # A key that names a secret: anything ending in api_key / access_key /
 # secret_key / private_key / token / secret / password / credentials
@@ -92,17 +98,21 @@ _BARE_TOKEN_PATTERNS = [
 ]
 
 
-def _redact_value(match):
-    """Replace a secret value, keeping its name, separator, and quotes."""
+def _mask(match, start, end):
+    """The match, with string positions start to end masked."""
+    return match.string[match.start():start] + MASK * (end - start) + match.string[end:match.end()]
+
+
+def _mask_value(match):
+    """Mask a secret value, keeping its name, separator, and quotes."""
     opening, inner, closing = _VALUE_QUOTES.fullmatch(match.group('value')).groups()
-    # Skip references and placeholders, values an earlier pass already redacted
-    # (a bare value stops at `]`, so it reads `[REDACTED`), and the lone
-    # `-----BEGIN` word the key-block pass leaves in `KEY=-----BEGIN ...`
-    # (_redact_pem keeps that line, so the coupling is to its output shape).
-    if (not inner or '[REDACTED' in inner or inner == '-----BEGIN'
+    # Skip references and placeholders, values already masked by an earlier
+    # pattern or redacted before this ran, and the lone `-----BEGIN` word the
+    # key-block pattern leaves in `KEY=-----BEGIN ...`.
+    if (not inner or MASK in inner or REDACTED[:-1] in inner or inner == '-----BEGIN'
             or _PLACEHOLDER.fullmatch(inner)):
         return match.group(0)
-    return match.string[match.start():match.start('value')] + opening + REDACTED + closing
+    return _mask(match, match.start('value') + len(opening), match.end('value') - len(closing))
 
 
 # A private key block (PEM, OpenSSH, PGP): the BEGIN line, then body lines of
@@ -123,21 +133,20 @@ _PEM_LINE = (
 _PEM_BLOCK = re.compile(
     rf'(?P<begin>-----BEGIN {_PEM_LABEL})'
     rf'(?:(?P<sep>{_PEM_NEWLINE}){_PEM_LINE})*'
-    rf'(?:{_PEM_NEWLINE}(?P<end>-----END {_PEM_LABEL}))?'
+    rf'(?:(?P<body_end>{_PEM_NEWLINE})-----END {_PEM_LABEL})?'
 )
 
 
-def _redact_pem(match):
-    """Keep a key block's BEGIN and END lines; replace the body.
-
-    _redact_value skips the `-----BEGIN` this leaves behind; keep the two in step.
-    """
+def _mask_pem(match):
+    """Mask a key block's body, keeping its BEGIN and END lines."""
     if match.group('sep') is None:  # just the armor line, e.g. a grep pattern
         return match.group(0)
-    sep = match.group('sep')
-    sep = '\\n' if sep.startswith('\\') else ' ' if sep == ' ' else '\n'
-    end = sep + match.group('end') if match.group('end') else ''
-    return match.group('begin') + sep + REDACTED + end
+    start = re.compile(_PEM_NEWLINE).match(match.string, match.end('begin')).end()
+    return _mask(match, start, match.start('body_end') if match.group('body_end') else match.end())
+
+
+def _mask_all(match):
+    return _mask(match, match.start(), match.end())
 
 
 # The password in scheme://user:password@host (postgres://, https://, and
@@ -162,7 +171,7 @@ _URL_CREDENTIAL = re.compile(
 # JSON's `\u0026`. Its value runs to the first character outside the rule's
 # alphabet, so a token followed by `,`, `|`, `]`, or an escaped `\n` is still
 # caught. Every rule needs a digit in the value. The separator is part of the
-# match but not of the value, and _redact_value keeps everything before the
+# match but not of the value, and _mask_value keeps everything before the
 # value, so it survives.
 def _query_token(names, chars, min_len, guard=''):
     return re.compile(
@@ -201,21 +210,97 @@ _QUERY_TOKEN_PATTERNS = [
 # from under a key body, and a URL keeps its structure with only the secret
 # part replaced. Keyed patterns run next, so `GITHUB_TOKEN=ghp_...` keeps its
 # name. Shape-only patterns run last. A later pass leaves alone what
-# an earlier one already redacted (see _redact_value).
+# an earlier one already masked (see _mask_value).
 REDACTION_PATTERNS = (
-    [(_PEM_BLOCK, _redact_pem), (_URL_CREDENTIAL, _redact_value)]
-    + [(p, _redact_value) for p in _QUERY_TOKEN_PATTERNS]
-    + [(re.compile(p), _redact_value) for p in _KEYED_PATTERNS]
-    + [(re.compile(rf'(?i)\b((?:bearer|basic)[ \t]+){_OPAQUE_TOKEN}{{16,}}=*'), r'\1' + REDACTED)]
-    + [(re.compile(p), REDACTED) for p in _BARE_TOKEN_PATTERNS]
+    [(_PEM_BLOCK, _mask_pem), (_URL_CREDENTIAL, _mask_value)]
+    + [(p, _mask_value) for p in _QUERY_TOKEN_PATTERNS]
+    + [(re.compile(p), _mask_value) for p in _KEYED_PATTERNS]
+    + [(re.compile(rf'(?i)\b(?:bearer|basic)[ \t]+(?P<value>{_OPAQUE_TOKEN}{{16,}}=*)'), _mask_value)]
+    + [(re.compile(p), _mask_all) for p in _BARE_TOKEN_PATTERNS]
 )
+
+
+def secret_ranges(text, gaps=()):
+    """Where text holds credential-shaped substrings, as (start, end) pairs.
+
+    gaps: (start, end) pairs, in order, to read as if they weren't there. A
+    secret on both sides of a gap covers the gap too.
+    """
+    pieces, view_starts, text_starts, at, size = [], [], [], 0, 0
+    for start, end in [*gaps, (len(text), len(text))]:
+        if start > at:
+            pieces.append(text[at:start])
+            view_starts.append(size)
+            text_starts.append(at)
+            size += start - at
+        at = end
+    view = ''.join(pieces)
+    for pattern, mask in REDACTION_PATTERNS:
+        view = pattern.sub(mask, view)
+
+    def in_text(position):
+        piece = bisect.bisect_right(view_starts, position) - 1
+        return text_starts[piece] + position - view_starts[piece]
+
+    return [(in_text(m.start()), in_text(m.end() - 1) + 1) for m in re.finditer(MASK + '+', view)]
+
+
+def replace_ranges(text, ranges):
+    """text with [REDACTED] for each range; ranges that touch become one."""
+    out, at = [], 0
+    for start, end in sorted(ranges):
+        if start > at or not out:
+            out += [text[at:start], REDACTED]
+        at = max(at, end)
+    return ''.join(out) + text[at:]
 
 
 def redact(text):
     """Replace credential-shaped substrings with [REDACTED]."""
-    for pattern, replacement in REDACTION_PATTERNS:
-        text = pattern.sub(replacement, text)
-    return text
+    text = text.replace(MASK, '\ufffd')
+    return replace_ranges(text, secret_ranges(text))
+
+
+# Terminal control sequences (titles, character sets, colors, cursor moves), and
+# control characters left over, tab and newline aside. One NUL makes git treat the
+# whole export as binary, which hides it from diffs and secret scanning.
+CONTROLS = re.compile(
+    r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[ -/]+[0-~]|\x1b.'
+    r'|[\x01-\x08\x0b-\x1f\x7f\ufffe]'
+)
+
+# A progress bar redraws with \r, and /proc/<pid>/environ separates with NUL
+NEWLINES = re.compile(r'\r\n|\r|\x00')
+
+# What Read, grep and a diff put in front of a line, one or two deep (a numbered
+# view of grep output). It hides line-start patterns and private key blocks. Each
+# depth is read on its own, since a second prefix can turn out to be the secret's
+# own line.
+_PREFIX = (
+    r'(?:[ \t]*(?:\d+(?:→|\t|:|-)|[+-](?!-{4}(?:BEGIN|END) )|[^:\n]{1,200}:\d+:'
+    r'|\S+-\d+-|(?=[^:\n]*[./])[^:\n]{1,200}:))'
+)
+LINE_PREFIXES = [re.compile(rf'(?m)^{_PREFIX}{{{depth}}}') for depth in (1, 2)]
+
+
+def clean(text):
+    """Text that is safe to write: no control characters, credentials redacted.
+
+    A credential is looked for in three readings of the text: with a mark left
+    where each control sequence was, so a token beside one keeps its boundary;
+    with the sequences gone, so a token split by one is whole; and with line
+    prefixes gone too.
+    """
+    marked = CONTROLS.sub('\x00', NEWLINES.sub('\n', text))
+    plain = marked.replace('\x00', '')
+    ranges = secret_ranges(plain)
+    for prefix in LINE_PREFIXES:
+        ranges += secret_ranges(plain, [m.span() for m in prefix.finditer(plain)])
+    marks = [m.start() for m in re.finditer('\x00', marked)]
+    if marks:
+        ranges += [(start - bisect.bisect_left(marks, start), end - bisect.bisect_left(marks, end))
+                   for start, end in secret_ranges(marked)]
+    return replace_ranges(plain, ranges)
 
 
 def generate_edit_diff(old_string, new_string, max_lines=15):
@@ -289,6 +374,10 @@ def format_tool_params(params, tool_name=''):
     return '\n      '.join(formatted)
 
 
+def indent(text):
+    return '\n'.join('  ' + line for line in text.split('\n'))
+
+
 def format_tool_result(content):
     """Format tool result content - keep it concise, match native format."""
     if isinstance(content, str):
@@ -312,9 +401,7 @@ def format_tool_result(content):
             return '  ' + content[:500] + "..."
 
         # Short results - indent them
-        if '\n' in content:
-            return '\n'.join('  ' + line for line in content.split('\n'))
-        return '  ' + content
+        return indent(content)
     elif isinstance(content, list):
         return '\n'.join(format_tool_result(c) for c in content)
     return str(content)
@@ -402,35 +489,91 @@ def format_header(info):
     return '\n'.join(lines)
 
 
-def format_user_message(entry):
-    """Format a user message."""
-    msg = entry.get('message', {})
-    content = msg.get('content', '')
+def content_text(content):
+    """The readable text of a message's content: a string, or a list of blocks."""
+    if isinstance(content, str):
+        content = [content]
+    parts = []
+    for block in content if isinstance(content, list) else []:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict) and block.get('type') == 'text':
+            parts.append(block.get('text', ''))
+        elif isinstance(block, dict) and block.get('type') == 'tool_reference':
+            parts.append(f"[tool_reference: {block.get('tool_name', '')}]")
+        elif isinstance(block, dict) and block.get('type') not in (None, 'tool_result'):
+            parts.append(f"[{block['type']}]")
+    return NEWLINES.sub('\n', '\n'.join(parts))
 
-    # Skip meta messages (like context dumps, command outputs)
-    if entry.get('isMeta'):
+
+COMMAND_TAG = re.compile(r'\s*<(command-name|command-message|command-args|local-command-stdout)>')
+
+
+def format_command(text):
+    """`/name arguments` for a slash command the user ran, or None."""
+    name = re.search(r'<command-name>(.*?)</command-name>', text, re.DOTALL)
+    if not name:
+        return None
+    args = re.search(r'<command-args>(.*?)</command-args>', text, re.DOTALL)
+    return f"{name.group(1).strip()} {args.group(1).strip() if args else ''}".strip()
+
+
+def format_message(text, sender):
+    """What someone sent. `sender` is the origin kind; None is the user."""
+    if not text.strip():
+        return None
+    if sender is None:
+        return f"> {text}"
+    label = {'peer': 'Message from another agent', 'task-notification': 'Notification'}.get(sender, f'Message ({sender})')
+    return f"◆ {label}:\n{text}"
+
+
+def sender_of(origin, *markers):
+    """The origin kind of a message a person did not type, or None."""
+    kind = (origin or {}).get('kind')
+    if kind in (None, 'human'):
+        return next((marker for marker in markers if marker), None)
+    return kind
+
+
+def format_user_message(entry):
+    """Format a message sent to Claude. Tool results are formatted separately."""
+    content = entry.get('message', {}).get('content', '')
+    sender = sender_of(entry.get('origin'))
+
+    # Meta entries are context the app loaded, unless another agent sent them
+    if entry.get('isMeta') and sender not in ('peer', 'task-notification'):
         return None
 
-    # Skip command tags whether meta or not
-    if isinstance(content, str):
-        if any(tag in content for tag in ['<command-name>', '<local-command-stdout>', '<command-args>', '<command-message>']):
-            return None
+    if isinstance(content, list) and any(
+            isinstance(block, dict) and block.get('type') == 'tool_result' for block in content):
+        return None
 
-    # Skip tool results - they're handled separately
-    if isinstance(content, list):
-        for block in content:
-            if isinstance(block, dict) and block.get('type') == 'tool_result':
-                return None
+    text = content_text(content)
+
+    if sender is None and COMMAND_TAG.match(text):
+        command = format_command(text)
+        return f"> {command}" if command else None
 
     # Skip content that's just raw tool result JSON
-    if isinstance(content, str) and content.startswith("[{'tool_use_id'"):
+    if text.startswith("[{'tool_use_id'"):
         return None
 
-    # Format regular user message (no ⎿ marker per native format)
-    return f"> {content}"
+    return format_message(text, sender)
 
 
-def format_assistant_message(entry):
+def format_queued_message(entry):
+    """Format a message sent while Claude was working, or None."""
+    attachment = entry.get('attachment') or {}
+    if attachment.get('type') != 'queued_command':
+        return None
+    mode = attachment.get('commandMode')
+    sender = sender_of(attachment.get('origin'), mode if mode != 'prompt' else None,
+                       'automatic' if attachment.get('isMeta') or entry.get('isMeta') else None)
+    return format_message(content_text(attachment.get('prompt', '')), sender)
+
+
+def format_assistant_message(entry, full=False):
     """Format an assistant message with tool uses."""
     msg = entry.get('message', {})
     content = msg.get('content', [])
@@ -478,18 +621,20 @@ def format_assistant_message(entry):
                 # For edits, show file and diff summary
                 file_path = tool_input.get('file_path', '')
                 filename = Path(file_path).name if file_path else 'file'
-                old_string = tool_input.get('old_string', '')
-                new_string = tool_input.get('new_string', '')
+                old_string = content_text(tool_input.get('old_string', ''))
+                new_string = content_text(tool_input.get('new_string', ''))
 
-                diff_lines, added, removed = generate_edit_diff(old_string, new_string)
+                diff_lines, added, removed = generate_edit_diff(
+                    old_string, new_string, sys.maxsize if full else 15)
 
                 lines.append(f"⏺ Update({filename})")
                 lines.append(f"  ⎿  Added {added} lines, removed {removed} lines")
 
                 # Show diff preview (indented)
-                for diff_line in diff_lines[:10]:  # Limit to 10 lines
+                shown = diff_lines if full else diff_lines[:10]
+                for diff_line in shown:
                     lines.append(f"     {diff_line}")
-                if len(diff_lines) > 10:
+                if len(diff_lines) > len(shown):
                     lines.append(f"     ... ({len(diff_lines) - 10} more diff lines)")
             elif tool_name == 'Write':
                 # For writes, just show the file
@@ -498,6 +643,8 @@ def format_assistant_message(entry):
                 filename = Path(file_path).name if file_path else 'file'
                 lines.append(f"⏺ Write({filename} - {content_lines} lines)")
                 lines.append("  ⎿  ")
+                if full:
+                    lines.extend('     ' + line for line in content_text(tool_input.get('content', '')).split('\n'))
             elif tool_name == 'Bash':
                 # For Bash, show raw command (no description label)
                 command = tool_input.get('command', '')
@@ -521,54 +668,78 @@ def format_assistant_message(entry):
     return '\n'.join(lines) if lines else None
 
 
-def format_tool_result_entry(entry):
-    """Format tool result from a user entry - match native format (no blank line after ⎿)."""
-    msg = entry.get('message', {})
-    content = msg.get('content', [])
+# Tools whose results are the user's decisions, and how a refusal starts
+DECISION_TOOLS = ('AskUserQuestion', 'ExitPlanMode')
+REFUSAL = "The user doesn't want to"
 
-    if isinstance(content, str):
-        # Try to parse if it looks like a list
-        if content.startswith("[{"):
-            return None
-        content = [{'type': 'text', 'text': content}]
 
+def saved_output(entry, stub, own_outputs):
+    """The whole of a result that was too large for the session file, or None."""
+    stored = entry.get('toolUseResult')
+    stored = stored if isinstance(stored, dict) else {}
+    named = re.search(r'Full output saved to: (.+)', stub)
+    # Only Claude Code's own files, and only this session's when the path comes
+    # from the text, since a command or a web page could have written that
+    projects = os.path.join(HOME_DIR, '.claude', 'projects')
+    for path, root in ((stored.get('persistedOutputPath'), projects), (named and named.group(1).strip(), own_outputs)):
+        if not isinstance(path, str) or not root:
+            continue
+        real, root = os.path.realpath(path), os.path.realpath(root)
+        if real.startswith(root + os.sep) and os.path.isfile(real):
+            with open(real, encoding='utf-8', errors='replace') as f:
+                return f.read()
+    whole = stored.get('stdout') or stored.get('content')
+    return whole if isinstance(whole, str) else None
+
+
+def format_tool_result_entry(entry, decisions=(), full=False, own_outputs=None):
+    """Format tool result from a user entry - match native format (no blank line after ⎿).
+
+    decisions: ids of the tool calls whose results are never shortened.
+    full: shorten nothing.
+    own_outputs: the folder where this session saved its oversized results.
+    """
+    content = entry.get('message', {}).get('content', [])
     lines = []
 
-    for block in content:
-        if not isinstance(block, dict):
+    for block in content if isinstance(content, list) else []:
+        if not isinstance(block, dict) or block.get('type') != 'tool_result':
+            continue
+        result = block.get('content', '')
+        text = content_text(result)
+
+        if full and text.startswith('<persisted-output>'):
+            text = saved_output(entry, text, own_outputs) or text + '\n[The rest of this output is missing: its file is gone or unreadable.]'
+
+        if full or block.get('tool_use_id') in decisions or text.startswith(REFUSAL):
+            if text:
+                lines.append(indent(text))
             continue
 
-        if block.get('type') == 'tool_result':
-            # Skip interrupted requests (noise in export)
-            if block.get('is_error'):
-                content_str = str(block.get('content', ''))
-                if 'Request interrupted' in content_str:
-                    continue
+        # Skip interrupted requests (noise in export)
+        if block.get('is_error') and 'Request interrupted' in text:
+            continue
 
-            result_content = block.get('content', '')
-
-            # Handle agent results specially
-            if isinstance(result_content, list):
-                for item in result_content:
-                    if isinstance(item, dict) and item.get('type') == 'text':
-                        text = item.get('text', '')
-                        if text and not text.startswith('agentId:'):
-                            # Clean formatting for agent results
-                            for line in text.split('\n'):
-                                if line.strip():
-                                    lines.append(line)
-            # Handle string results
-            elif isinstance(result_content, str):
-                formatted = format_tool_result(result_content)
-                if formatted:
-                    # Add result lines directly (no extra indent per native format)
-                    lines.append(formatted)
+        if isinstance(result, list):
+            # Clean formatting for agent results
+            for item in result:
+                item_text = item.get('text', '') if isinstance(item, dict) and item.get('type') == 'text' else ''
+                if not item_text.startswith('agentId:'):
+                    lines.extend(line for line in item_text.split('\n') if line.strip())
+        elif text:
+            # Add result lines directly (no extra indent per native format)
+            lines.append(format_tool_result(text))
 
     return '\n'.join(lines) if lines else None
 
 
-def export_session(jsonl_path, output_path):
-    """Export JSONL session to UI-style readable text format."""
+def export_session(jsonl_path, output_path, full=False):
+    """Export JSONL session to UI-style readable text format.
+
+    What people said and what they decided is always kept whole. full=True also
+    keeps every tool result, edit and written file, for an export that will be
+    the only copy of the session.
+    """
 
     # Read and parse JSONL file with error handling
     try:
@@ -597,8 +768,14 @@ def export_session(jsonl_path, output_path):
     output_lines = []
     output_lines.append(format_header(info))
 
+    decisions = {block.get('id') for entry in entries if entry.get('type') == 'assistant'
+                 for block in entry.get('message', {}).get('content', [])
+                 if isinstance(block, dict) and block.get('name') in DECISION_TOOLS}
+
+    own_outputs = os.path.join(os.path.splitext(jsonl_path)[0], 'tool-results')
+
     # Process entries in order
-    for i, entry in enumerate(entries):
+    for entry in entries:
         entry_type = entry.get('type', '')
 
         # Handle compaction boundary - add visual separator
@@ -607,39 +784,31 @@ def export_session(jsonl_path, output_path):
             output_lines.append(" Conversation compacted · ctrl+o for history ")
             output_lines.append("═" * 80)
             output_lines.append("")
-            continue
 
-        if entry_type == 'user':
-            formatted = format_user_message(entry)
+        elif entry_type == 'user':
+            formatted = format_user_message(entry) or format_tool_result_entry(entry, decisions, full, own_outputs)
             if formatted:
                 output_lines.append(formatted)
-                # Add blank line after user message (matches native format)
+                # Add blank line after the block (matches native format)
                 output_lines.append("")
 
         elif entry_type == 'assistant':
-            formatted = format_assistant_message(entry)
+            formatted = format_assistant_message(entry, full)
             if formatted:
                 output_lines.append(formatted)
 
-        # Check next entry for tool results
-        if i + 1 < len(entries) and entries[i + 1].get('type') == 'user':
-            next_msg = entries[i + 1].get('message', {})
-            if isinstance(next_msg.get('content'), list):
-                for block in next_msg['content']:
-                    if isinstance(block, dict) and block.get('type') == 'tool_result':
-                        formatted = format_tool_result_entry(entries[i + 1])
-                        if formatted:
-                            output_lines.append(formatted)
-                            # Add blank line after tool result block (matches native format)
-                            output_lines.append("")
-                        break
+        elif entry_type == 'attachment':
+            formatted = format_queued_message(entry)
+            if formatted:
+                output_lines.append(formatted)
+                output_lines.append("")
 
     # Write to file with error handling
     output_path = Path(output_path)
     try:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with open(output_path, 'w') as f:
-            f.write(redact('\n'.join(output_lines)))
+            f.write(clean('\n'.join(output_lines)))
     except PermissionError:
         print(f"✗ Error: Permission denied writing to: {output_path}")
         sys.exit(1)
@@ -649,18 +818,19 @@ def export_session(jsonl_path, output_path):
 
     print(f"✓ Exported session to: {output_path}")
     if info['summary']:
-        print(f"  Summary: {redact(info['summary'])}")
+        print(f"  Summary: {clean(info['summary'])}")
     print(f"  File size: {output_path.stat().st_size / 1024:.1f} KB")
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2:
-        print("Usage: python export-session.py <session-file.jsonl> [output.txt]")
+    options = [arg for arg in sys.argv[1:] if arg.startswith('--')]
+    paths = [arg for arg in sys.argv[1:] if not arg.startswith('--')]
+    if not paths or len(paths) > 2 or set(options) - {'--full'}:
+        print("Usage: python export-session.py [--full] <session-file.jsonl> [output.txt]")
+        print("\n--full keeps every tool result, edit and written file whole. Use it when the")
+        print("export will be the only copy of the session.")
         print("\nExample:")
         print("  python export-session.py ~/.claude/projects/.../session-id.jsonl output.txt")
         sys.exit(1)
 
-    jsonl_path = sys.argv[1]
-    output_path = sys.argv[2] if len(sys.argv) > 2 else 'session-transcript.txt'
-
-    export_session(jsonl_path, output_path)
+    export_session(paths[0], paths[1] if len(paths) > 1 else 'session-transcript.txt', full='--full' in options)

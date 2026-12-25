@@ -1,0 +1,321 @@
+........FFFF....FFFFFFFFFFFFFFF......F...FFF........................................
+======================================================================
+FAIL: test_a_color_code_inside_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_a_color_code_inside_a_secret) (start='\x1b[31m')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 255, in test_a_color_code_inside_a_secret
+    self.assertEqual(self.leaks(use('Bash', {'command': 'x'}), result(key), full=True), [])
+AssertionError: Lists differ: ['CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab', '[913 chars]WxY'] != []
+
+First list contains 24 additional elements.
+First extra element 0:
+'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab'
+
+Diff is 1037 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_a_color_code_inside_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_a_color_code_inside_a_secret) (start='\x1b(B')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 255, in test_a_color_code_inside_a_secret
+    self.assertEqual(self.leaks(use('Bash', {'command': 'x'}), result(key), full=True), [])
+AssertionError: Lists differ: ['CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab', '[913 chars]WxY'] != []
+
+First list contains 24 additional elements.
+First extra element 0:
+'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab'
+
+Diff is 1037 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_a_color_code_inside_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_a_color_code_inside_a_secret) (start='\x08')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 255, in test_a_color_code_inside_a_secret
+    self.assertEqual(self.leaks(use('Bash', {'command': 'x'}), result(key), full=True), [])
+AssertionError: Lists differ: ['CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab', '[913 chars]WxY'] != []
+
+First list contains 24 additional elements.
+First extra element 0:
+'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab'
+
+Diff is 1037 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_a_key_that_an_edit_only_partly_changes (test_export_fidelity.SecretsBehindPrefixes.test_a_key_that_an_edit_only_partly_changes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 249, in test_a_key_that_an_edit_only_partly_changes
+    self.assertEqual(self.leaks(use('Bash', {'command': 'git diff'}), result(text), full=True), [])
+AssertionError: Lists differ: ['CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab', '[913 chars]WxY'] != []
+
+First list contains 24 additional elements.
+First extra element 0:
+'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab'
+
+Diff is 1037 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='{n}:{line}', full=True, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[993 chars]WxY'] != []
+
+First list contains 26 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
+Diff is 1123 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='{n}:{line}', full=False, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[113 chars]AbC'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
++ []
+- ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789',
+-  'bCdEfGhIjKlMnOpQrStUvWxYz0123456789A',
+-  'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab',
+-  'dEfGhIjKlMnOpQrStUvWxYz0123456789AbC']
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='{n}-{line}', full=True, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[993 chars]WxY'] != []
+
+First list contains 26 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
+Diff is 1123 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='{n}-{line}', full=False, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[113 chars]AbC'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
++ []
+- ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789',
+-  'bCdEfGhIjKlMnOpQrStUvWxYz0123456789A',
+-  'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab',
+-  'dEfGhIjKlMnOpQrStUvWxYz0123456789AbC']
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='app.yml:{line}', full=True, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[993 chars]WxY'] != []
+
+First list contains 26 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
+Diff is 1123 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='app.yml:{line}', full=False, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[113 chars]AbC'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
++ []
+- ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789',
+-  'bCdEfGhIjKlMnOpQrStUvWxYz0123456789A',
+-  'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab',
+-  'dEfGhIjKlMnOpQrStUvWxYz0123456789AbC']
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='my dir/app.yml:{n}:{line}', full=True, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[993 chars]WxY'] != []
+
+First list contains 26 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
+Diff is 1123 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='my dir/app.yml:{n}:{line}', full=False, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[113 chars]AbC'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
++ []
+- ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789',
+-  'bCdEfGhIjKlMnOpQrStUvWxYz0123456789A',
+-  'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab',
+-  'dEfGhIjKlMnOpQrStUvWxYz0123456789AbC']
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='{n}\tapp.yml:{line}', full=True, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[993 chars]WxY'] != []
+
+First list contains 26 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
+Diff is 1123 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='{n}\tapp.yml:{line}', full=False, first='-----BEGIN R')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', '[113 chars]AbC'] != []
+
+First list contains 4 additional elements.
+First extra element 0:
+'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
+
++ []
+- ['AbCdEfGhIjKlMnOpQrStUvWxYz0123456789',
+-  'bCdEfGhIjKlMnOpQrStUvWxYz0123456789A',
+-  'CdEfGhIjKlMnOpQrStUvWxYz0123456789Ab',
+-  'dEfGhIjKlMnOpQrStUvWxYz0123456789AbC']
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='{n}:{line}', full=True, first='setting0: va')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['hunter2zz'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'hunter2zz'
+
+- ['hunter2zz']
++ []
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='app.yml:{line}', full=True, first='setting0: va')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['hunter2zz'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'hunter2zz'
+
+- ['hunter2zz']
++ []
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='my dir/app.yml:{n}:{line}', full=True, first='setting0: va')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['hunter2zz'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'hunter2zz'
+
+- ['hunter2zz']
++ []
+
+======================================================================
+FAIL: test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) (style='{n}\tapp.yml:{line}', full=True, first='setting0: va')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 239, in test_numbered_and_searched_files
+    self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+AssertionError: Lists differ: ['hunter2zz'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'hunter2zz'
+
+- ['hunter2zz']
++ []
+
+======================================================================
+FAIL: test_only_the_key_loses_its_line_numbers (test_export_fidelity.SecretsBehindPrefixes.test_only_the_key_loses_its_line_numbers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 263, in test_only_the_key_loses_its_line_numbers
+    self.assertIn('  1\tfirst\n  2\t-----BEGIN', out)
+AssertionError: '  1\tfirst\n  2\t-----BEGIN' not found in '\n * ▐▛███▜▌ *   Claude Code vunknown\n* ▝▜█████▛▘ *  Claude · Claude API\n *  ▘▘ ▝▝  *   ~\n\n⏺ Read(k)\n  ⎿  \n  first\n  -----BEGIN RSA PRIVATE KEY-----\n  [REDACTED]\n  -----END RSA PRIVATE KEY-----\n  last\n'
+
+======================================================================
+FAIL: test_full_names_blocks_it_cannot_show (test_export_fidelity.ToolOutput.test_full_names_blocks_it_cannot_show)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 198, in test_full_names_blocks_it_cannot_show
+    self.assertIn('[tool_reference: WebSearch]', out)
+AssertionError: '[tool_reference: WebSearch]' not found in '\n * ▐▛███▜▌ *   Claude Code vunknown\n* ▝▜█████▛▘ *  Claude · Claude API\n *  ▘▘ ▝▝  *   ~\n\n⏺ Toolsearch(query: x)\n  ⎿  '
+
+======================================================================
+FAIL: test_saved_output_is_found_from_the_stub_when_the_record_has_no_path (test_export_fidelity.ToolOutput.test_saved_output_is_found_from_the_stub_when_the_record_has_no_path) (stored={}, path='b1.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 191, in test_saved_output_is_found_from_the_stub_when_the_record_has_no_path
+    self.assertEqual('line 899' in out, kept)
+AssertionError: False != True
+
+======================================================================
+FAIL: test_saved_output_is_found_from_the_stub_when_the_record_has_no_path (test_export_fidelity.ToolOutput.test_saved_output_is_found_from_the_stub_when_the_record_has_no_path) (stored=[], path='b1.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 191, in test_saved_output_is_found_from_the_stub_when_the_record_has_no_path
+    self.assertEqual('line 899' in out, kept)
+AssertionError: False != True
+
+======================================================================
+FAIL: test_saved_output_is_found_from_the_stub_when_the_record_has_no_path (test_export_fidelity.ToolOutput.test_saved_output_is_found_from_the_stub_when_the_record_has_no_path) (stored='text', path='b1.txt')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-derek-devbox/f61c9968-c453-5dbb-8c72-dbaeffd07f1c/scratchpad/plug/plugins/meta-claude/skills/session-export/scripts/test_export_fidelity.py", line 191, in test_saved_output_is_found_from_the_stub_when_the_record_has_no_path
+    self.assertEqual('line 899' in out, kept)
+AssertionError: False != True
+
+----------------------------------------------------------------------
+Ran 67 tests in 0.669s
+
+FAILED (failures=23)
