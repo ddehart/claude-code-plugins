@@ -16,6 +16,9 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest import mock
+
+from test_export_session import ALNUM, armor
 
 SCRIPT = Path(__file__).with_name('export-session.py')
 spec = importlib.util.spec_from_file_location('export_session', SCRIPT)
@@ -35,8 +38,9 @@ def result(content, tid='t1', **extra):
     return user([{'type': 'tool_result', 'tool_use_id': tid, 'content': content, **extra}])
 
 
-def queued(prompt, kind):
-    return {'type': 'attachment', 'attachment': {'type': 'queued_command', 'prompt': prompt, 'origin': {'kind': kind}}}
+def queued(prompt, kind=None, **extra):
+    origin = {'origin': {'kind': kind}} if kind else {}
+    return {'type': 'attachment', 'attachment': {'type': 'queued_command', 'prompt': prompt, **origin, **extra}}
 
 
 def export(*entries, **options):
@@ -52,12 +56,22 @@ class WhatPeopleSaid(unittest.TestCase):
     def test_a_message_typed_while_claude_was_working(self):
         self.assertIn('> one at a time please', export(queued('one at a time please', 'human')))
 
-    def test_a_queued_message_that_was_also_recorded_appears_once(self):
-        out = export(queued('one at a time please', 'human'), user('one at a time please'))
-        self.assertEqual(out.count('one at a time please'), 1)
-
     def test_the_same_words_said_twice_both_appear(self):
-        self.assertEqual(export(user('yes'), user('yes')).count('> yes'), 2)
+        self.assertEqual(export(user('yes'), queued('yes', 'human'), user('yes')).count('> yes'), 3)
+
+    def test_only_a_persons_words_get_the_user_marker(self):
+        for entry in (queued('job finished', commandMode='task-notification'), queued('job finished', 'unclassified', isMeta=True),
+                      queued('job finished', 'task-notification'), user('job finished', origin={'kind': 'plugin'})):
+            with self.subTest(entry=entry):
+                out = export(entry)
+                self.assertIn('job finished', out)
+                self.assertNotIn('> job finished', out)
+        self.assertIn('> typed it', export(queued('typed it', commandMode='prompt')))
+
+    def test_a_message_about_a_command_tag_is_kept_whole(self):
+        text = 'Why does it show <command-name>/clear</command-name>? Fix it.'
+        for content in (text, [{'type': 'text', 'text': text}]):
+            self.assertIn('> ' + text, export(user(content)))
 
     def test_a_message_stored_as_blocks_reads_as_text(self):
         out = export(user([{'type': 'text', 'text': 'look at this'}, {'type': 'image', 'source': {}}]))
@@ -93,6 +107,13 @@ class Decisions(unittest.TestCase):
         self.assertIn('answer 11"', out)
 
 
+    def test_a_plan_and_a_refusal_are_never_cut(self):
+        plan = 'User has approved your plan:\n' + '\n'.join(f'step {i}' for i in range(400))
+        self.assertIn('step 200\n', export(use('ExitPlanMode', {}), result(plan)))
+        refusal = "The user doesn't want to proceed with this tool use. " + 'because ' * 100 + 'so stop'
+        self.assertIn('so stop', export(use('Bash', {'command': 'x'}), result(refusal, is_error=True)))
+
+
 class OtherAgents(unittest.TestCase):
     def test_a_report_handed_back_by_a_subagent(self):
         report = '<agent-message from="a1">\nThe merge is safe.\n</agent-message>'
@@ -124,6 +145,36 @@ class ToolOutput(unittest.TestCase):
         for text in ('-old 39', '+new 39', 'line 899'):
             self.assertIn(text, out)
 
+    def test_full_keeps_results_stored_as_blocks(self):
+        blocks = [{'type': 'text', 'text': 'first\n\nsecond'}, {'type': 'image', 'source': {}}, {'type': 'text', 'text': 'agentId: a1\nrest'}]
+        out = export(use('Task', {'description': 'x'}), result(blocks), full=True)
+        for text in ('  first\n  \n  second', '[image]', 'agentId: a1', 'rest'):
+            self.assertIn(text, out)
+
+    def test_full_keeps_a_result_that_mentions_an_interruption(self):
+        out = export(use('Bash', {'command': 'x'}), result('log\nRequest interrupted by peer\nend', is_error=True), full=True)
+        self.assertIn('Request interrupted by peer', out)
+
+    def oversized(self, folder, **stored):
+        stub = '<persisted-output>\nOutput too large (90KB). Full output saved to: elsewhere\n\nPreview (first 2KB):\nline 0\n</persisted-output>'
+        return result(stub) | {'toolUseResult': {**stored, **({'persistedOutputPath': str(folder)} if folder else {})}}
+
+    def test_full_brings_back_output_that_was_saved_to_its_own_file(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.object(export_session, 'HOME_DIR', home):
+            saved = Path(home, '.claude', 'projects', 'p', 'tool-results', 'b1.txt')
+            saved.parent.mkdir(parents=True)
+            saved.write_text(self.LONG)
+            self.assertIn('line 899', export(use('Bash', {'command': 'x'}), self.oversized(saved), full=True))
+            self.assertNotIn('line 899', export(use('Bash', {'command': 'x'}), self.oversized(saved)))
+            outside = Path(home, 'private.txt')
+            outside.write_text('not a tool result')
+            sneaky = saved.parent / '..' / '..' / '..' / '..' / 'private.txt'
+            for path in (outside, sneaky):
+                self.assertNotIn('not a tool result', export(use('Bash', {'command': 'x'}), self.oversized(path), full=True))
+            saved.unlink()
+            self.assertIn('line 899', export(use('Bash', {'command': 'x'}), self.oversized(saved, stdout=self.LONG), full=True))
+            self.assertIn('output is missing', export(use('Bash', {'command': 'x'}), self.oversized(saved), full=True))
+
     def test_full_still_redacts(self):
         secret = 'sk-' + 'ant-' + 'api03-' + 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789'
         self.assertNotIn(secret, export(use('Bash', {'command': 'x'}), result(self.LONG + '\nkey ' + secret), full=True))
@@ -132,12 +183,57 @@ class ToolOutput(unittest.TestCase):
         out = export(use('Bash', {'command': 'x'}), {'type': 'system', 'subtype': 'compact_boundary'}, result('kept'))
         self.assertIn('kept', out)
 
+    def test_progress_output_reads_as_lines(self):
+        out = export(use('Bash', {'command': 'x'}), result('10%\r20%\x1b[?25l\x1b]0;title\x07 done\r\nend'))
+        self.assertIn('  10%\n  20% done\n  end', out)
+
     def test_control_characters_do_not_make_the_export_binary(self):
         out = export(use('Bash', {'command': 'x'}), result('a\x00b\x07c\tok'))
-        self.assertIn('abc\tok', out)
+        self.assertNotIn('\x00', out)
+        self.assertIn('bc\tok', out)
 
     def test_terminal_colors_are_removed_whole(self):
         self.assertIn('  FAIL now', export(use('Bash', {'command': 'x'}), result('\x1b[31mFAIL\x1b[0m now')))
+
+
+class SecretsBehindPrefixes(unittest.TestCase):
+    """A line number, a file name or a diff sign in front must not hide a secret."""
+    KEY = [ALNUM[i:] + ALNUM[:i] for i in range(26)]
+    ARMOR = [armor('BEGIN', 'RSA '), *KEY, armor('END', 'RSA ')]
+    YAML = [f'setting{i}: value{i}' for i in range(60)] + ['password: hunter2zz']
+
+    def leaks(self, *entries, **options):
+        out = export(*entries, **options)
+        return [secret for secret in [*self.KEY, 'hunter2zz'] if secret in out]
+
+    def test_numbered_and_searched_files(self):
+        for lines in (self.ARMOR, self.YAML):
+            for style in ('{n}\t{line}', '     {n}→{line}', '/etc/app.yml:{n}:{line}', 'app.yml-{n}-{line}'):
+                text = '\n'.join(style.format(n=n, line=line) for n, line in enumerate(lines, 1))
+                for full in (True, False):
+                    with self.subTest(style=style, full=full, first=lines[0][:12]):
+                        self.assertEqual(self.leaks(use('Read', {'file_path': '/k'}), result(text), full=full), [])
+
+    def test_edits(self):
+        for lines in (self.ARMOR, self.YAML):
+            for old, new in (('\n'.join(lines), 'x'), ('x', '\n'.join(lines))):
+                for full in (True, False):
+                    self.assertEqual(self.leaks(use('Edit', {'file_path': '/k', 'old_string': old, 'new_string': new}), full=full), [])
+
+    def test_line_numbers_survive_when_nothing_is_secret(self):
+        self.assertIn('  1\tdef main():\n  2\t    pass', export(use('Read', {'file_path': '/k'}), result('1\tdef main():\n2\t    pass')))
+
+    def test_a_numbered_key_inside_an_agents_report(self):
+        report = 'I found this:\n' + '\n'.join(f'{n}\t{line}' for n, line in enumerate(self.ARMOR, 1))
+        self.assertEqual(self.leaks(queued(report, 'peer')), [])
+
+    def test_control_characters_next_to_a_secret(self):
+        ghp, aws = 'gh' + 'p_' + ALNUM, 'AK' + 'IA' + 'ABCDEFGHIJ234567'
+        for text, secret in ((f'SHELL=/bin/bash\x00OPENAI_KEY={ALNUM}\x00A=1', ALNUM), (f'x\x00{ghp}\x00y', ghp), (f'a\x00{aws}\x00b', aws),
+                             (f'working\r{ghp}', ghp), (f'\x1b]0;title\x07{ghp}', ghp), (f'{ghp[:12]}\x1b[31m{ghp[12:]}', ghp)):
+            with self.subTest(text=text[:20]):
+                out = export(use('Bash', {'command': 'x'}), result(text))
+                self.assertNotIn(secret, out)
 
 
 class CommandLine(unittest.TestCase):
