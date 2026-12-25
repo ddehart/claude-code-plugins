@@ -61,6 +61,7 @@ class WhatPeopleSaid(unittest.TestCase):
 
     def test_only_a_persons_words_get_the_user_marker(self):
         for entry in (queued('job finished', commandMode='task-notification'), queued('job finished', 'unclassified', isMeta=True),
+                      queued('job finished', isMeta=True),
                       queued('job finished', 'task-notification'), user('job finished', origin={'kind': 'plugin'})):
             with self.subTest(entry=entry):
                 out = export(entry)
@@ -227,10 +228,14 @@ class SecretsBehindPrefixes(unittest.TestCase):
         report = 'I found this:\n' + '\n'.join(f'{n}\t{line}' for n, line in enumerate(self.ARMOR, 1))
         self.assertEqual(self.leaks(queued(report, 'peer')), [])
 
+    def test_a_bare_return_in_a_written_file_is_still_a_line_break(self):
+        self.assertIn('one\n', export(use('Write', {'file_path': '/a', 'content': 'one\rtwo'}), full=True))
+
     def test_control_characters_next_to_a_secret(self):
         ghp, aws = 'gh' + 'p_' + ALNUM, 'AK' + 'IA' + 'ABCDEFGHIJ234567'
         for text, secret in ((f'SHELL=/bin/bash\x00OPENAI_KEY={ALNUM}\x00A=1', ALNUM), (f'x\x00{ghp}\x00y', ghp), (f'a\x00{aws}\x00b', aws),
-                             (f'working\r{ghp}', ghp), (f'\x1b]0;title\x07{ghp}', ghp), (f'{ghp[:12]}\x1b[31m{ghp[12:]}', ghp)):
+                             (f'working\r{ghp}', ghp), (f'\x1b]0;title\x07{ghp}', ghp), (f'{ghp[:12]}\x1b[31m{ghp[12:]}', ghp),
+                             (f'token\x1b[0m{ghp}', ghp)):
             with self.subTest(text=text[:20]):
                 out = export(use('Bash', {'command': 'x'}), result(text))
                 self.assertNotIn(secret, out)

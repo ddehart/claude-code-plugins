@@ -5,6 +5,7 @@ test_answers_are_kept_with_other_results_in_between (test_export_fidelity.Decisi
 test_answers_are_never_cut (test_export_fidelity.Decisions.test_answers_are_never_cut) ... ok
 test_a_report_handed_back_by_a_subagent (test_export_fidelity.OtherAgents.test_a_report_handed_back_by_a_subagent) ... ok
 test_context_loaded_by_the_app_stays_out (test_export_fidelity.OtherAgents.test_context_loaded_by_the_app_stays_out) ... ok
+test_a_bare_return_in_a_written_file_is_still_a_line_break (test_export_fidelity.SecretsBehindPrefixes.test_a_bare_return_in_a_written_file_is_still_a_line_break) ... ok
 test_a_numbered_key_inside_an_agents_report (test_export_fidelity.SecretsBehindPrefixes.test_a_numbered_key_inside_an_agents_report) ... ok
 test_control_characters_next_to_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_control_characters_next_to_a_secret) ... ok
 test_edits (test_export_fidelity.SecretsBehindPrefixes.test_edits) ... ok
@@ -61,6 +62,6 @@ test_raw_base64_signature (test_export_session.UrlQueryTokenTest.test_raw_base64
 test_token_followed_by_any_punctuation (test_export_session.UrlQueryTokenTest.test_token_followed_by_any_punctuation) ... ok
 
 ----------------------------------------------------------------------
-Ran 61 tests in 0.498s
+Ran 62 tests in 0.538s
 
 OK
