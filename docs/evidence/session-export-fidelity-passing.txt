@@ -1,21 +1,32 @@
 test_an_unknown_option_is_refused (test_export_fidelity.CommandLine.test_an_unknown_option_is_refused) ... ok
 test_full_flag_works_before_or_after_the_paths (test_export_fidelity.CommandLine.test_full_flag_works_before_or_after_the_paths) ... ok
+test_a_plan_and_a_refusal_are_never_cut (test_export_fidelity.Decisions.test_a_plan_and_a_refusal_are_never_cut) ... ok
 test_answers_are_kept_with_other_results_in_between (test_export_fidelity.Decisions.test_answers_are_kept_with_other_results_in_between) ... ok
 test_answers_are_never_cut (test_export_fidelity.Decisions.test_answers_are_never_cut) ... ok
 test_a_report_handed_back_by_a_subagent (test_export_fidelity.OtherAgents.test_a_report_handed_back_by_a_subagent) ... ok
 test_context_loaded_by_the_app_stays_out (test_export_fidelity.OtherAgents.test_context_loaded_by_the_app_stays_out) ... ok
+test_a_numbered_key_inside_an_agents_report (test_export_fidelity.SecretsBehindPrefixes.test_a_numbered_key_inside_an_agents_report) ... ok
+test_control_characters_next_to_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_control_characters_next_to_a_secret) ... ok
+test_edits (test_export_fidelity.SecretsBehindPrefixes.test_edits) ... ok
+test_line_numbers_survive_when_nothing_is_secret (test_export_fidelity.SecretsBehindPrefixes.test_line_numbers_survive_when_nothing_is_secret) ... ok
+test_numbered_and_searched_files (test_export_fidelity.SecretsBehindPrefixes.test_numbered_and_searched_files) ... ok
 test_control_characters_do_not_make_the_export_binary (test_export_fidelity.ToolOutput.test_control_characters_do_not_make_the_export_binary) ... ok
+test_full_brings_back_output_that_was_saved_to_its_own_file (test_export_fidelity.ToolOutput.test_full_brings_back_output_that_was_saved_to_its_own_file) ... ok
+test_full_keeps_a_result_that_mentions_an_interruption (test_export_fidelity.ToolOutput.test_full_keeps_a_result_that_mentions_an_interruption) ... ok
 test_full_keeps_edits_and_written_files (test_export_fidelity.ToolOutput.test_full_keeps_edits_and_written_files) ... ok
 test_full_keeps_every_line_of_a_result (test_export_fidelity.ToolOutput.test_full_keeps_every_line_of_a_result) ... ok
+test_full_keeps_results_stored_as_blocks (test_export_fidelity.ToolOutput.test_full_keeps_results_stored_as_blocks) ... ok
 test_full_still_redacts (test_export_fidelity.ToolOutput.test_full_still_redacts) ... ok
+test_progress_output_reads_as_lines (test_export_fidelity.ToolOutput.test_progress_output_reads_as_lines) ... ok
 test_results_after_a_compaction_are_kept (test_export_fidelity.ToolOutput.test_results_after_a_compaction_are_kept) ... ok
 test_terminal_colors_are_removed_whole (test_export_fidelity.ToolOutput.test_terminal_colors_are_removed_whole) ... ok
 test_the_reading_view_still_shortens_tool_output (test_export_fidelity.ToolOutput.test_the_reading_view_still_shortens_tool_output) ... ok
+test_a_message_about_a_command_tag_is_kept_whole (test_export_fidelity.WhatPeopleSaid.test_a_message_about_a_command_tag_is_kept_whole) ... ok
 test_a_message_stored_as_blocks_reads_as_text (test_export_fidelity.WhatPeopleSaid.test_a_message_stored_as_blocks_reads_as_text) ... ok
 test_a_message_typed_while_claude_was_working (test_export_fidelity.WhatPeopleSaid.test_a_message_typed_while_claude_was_working) ... ok
-test_a_queued_message_that_was_also_recorded_appears_once (test_export_fidelity.WhatPeopleSaid.test_a_queued_message_that_was_also_recorded_appears_once) ... ok
 test_a_slash_command_without_arguments (test_export_fidelity.WhatPeopleSaid.test_a_slash_command_without_arguments) ... ok
 test_command_output_stays_out (test_export_fidelity.WhatPeopleSaid.test_command_output_stays_out) ... ok
+test_only_a_persons_words_get_the_user_marker (test_export_fidelity.WhatPeopleSaid.test_only_a_persons_words_get_the_user_marker) ... ok
 test_slash_commands_keep_their_arguments (test_export_fidelity.WhatPeopleSaid.test_slash_commands_keep_their_arguments) ... ok
 test_the_same_words_said_twice_both_appear (test_export_fidelity.WhatPeopleSaid.test_the_same_words_said_twice_both_appear) ... ok
 test_bearer_header (test_export_session.BareTokenTest.test_bearer_header) ... ok
@@ -50,6 +61,6 @@ test_raw_base64_signature (test_export_session.UrlQueryTokenTest.test_raw_base64
 test_token_followed_by_any_punctuation (test_export_session.UrlQueryTokenTest.test_token_followed_by_any_punctuation) ... ok
 
 ----------------------------------------------------------------------
-Ran 50 tests in 0.412s
+Ran 61 tests in 0.498s
 
 OK

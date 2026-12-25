@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: session-export
         working-directory: plugins/meta-claude/skills/session-export/scripts
-        run: python3 -m unittest test_export_session test_export_fidelity
+        run: python3 -m unittest discover -p 'test_*.py'
       - name: session-chronicle
         working-directory: plugins/meta-claude/skills/session-chronicle/scripts
-        run: python3 -m unittest test_deep_review_status
+        run: python3 -m unittest discover -p 'test_*.py'

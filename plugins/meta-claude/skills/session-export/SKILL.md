@@ -59,7 +59,8 @@ python3 <plugin-dir>/skills/session-export/scripts/export-session.py <session-fi
 ```
 
 Add `--full` when the export will be the only copy of the session, such as an archive a knowledge graph
-extracts from. It keeps every tool result, edit and written file whole; without it they are shortened.
+extracts from. It keeps every tool result, edit and written file whole; without it they are shortened. Output
+that Claude Code saved to its own file is brought back while that file exists.
 
 ### 4. Report Results
 
@@ -76,11 +77,11 @@ The export produces UI-style readable text with:
 - Assistant messages with `⏺` bullets
 - Tool uses formatted with `⎿` markers
 - Messages sent while Claude was working, and slash commands with their arguments, as user messages
-- Answers to Claude's questions, never shortened
-- Reports handed back by other agents, marked `◆ Message from another agent`
+- Answers to Claude's questions, plan approvals and refusals, never shortened
+- Messages no person typed, such as another agent's report, marked `◆`
 - Concise output (shortens long tool results; `--full` keeps them)
 - Context loaded by the app, terminal colors and control characters left out
-- Credentials redacted to `[REDACTED]`, so exports are safe to commit:
+- Credentials redacted to `[REDACTED]`, so exports can be committed to a private repo:
   - Keyed secrets, keeping the name: `NAME=value`, `Name = value` when the value looks like a
     credential (INI, WireGuard), `"name": value` (JSON), `name: value` at line
     start (YAML, `curl -v`) or inside a quoted header (`-H "x-api-key: …"`), where the name ends in
@@ -99,14 +100,17 @@ The export produces UI-style readable text with:
   - Token formats recognizable anywhere: Anthropic, OpenAI, GitHub, Slack, Google OAuth and API
     keys, AWS access key IDs, Telegram bot tokens.
 
+  - The same, behind the line numbers, file names and diff signs that Read, grep and edits add.
+
   This is pattern matching, not a guarantee. Review an export before publishing it outside a private repo.
   Known limits, all failing open (the value is exported as-is):
   - `Name = value` with spaces and no quotes needs a credential-looking value (16+ characters
     including a digit), so `password = hunter2` passes through. `NAME=value` and quoted values
     have no such limit.
   - URL passwords longer than 1,024 characters, or containing a space or quote.
+  - A secret in the middle of a sentence, such as `the password: …`.
   - Secrets under names that don't end in one of the listed suffixes, in formats not listed above.
-  Tests: `python3 -m unittest test_export_session test_export_fidelity` from `scripts/`.
+  Tests: `python3 -m unittest discover -p 'test_*.py'` from `scripts/`.
 
 ## Examples
 
