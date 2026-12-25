@@ -257,7 +257,7 @@ def replace_ranges(text, ranges):
 
 def redact(text):
     """Replace credential-shaped substrings with [REDACTED]."""
-    text = text.replace(MASK, '')
+    text = text.replace(MASK, '\ufffd')
     return replace_ranges(text, secret_ranges(text))
 
 
@@ -266,18 +266,21 @@ def redact(text):
 # whole export as binary, which hides it from diffs and secret scanning.
 CONTROLS = re.compile(
     r'\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[ -/]+[0-~]|\x1b.'
-    r'|[\x01-\x08\x0b-\x1f\x7f]'
+    r'|[\x01-\x08\x0b-\x1f\x7f\ufffe]'
 )
 
 # A progress bar redraws with \r, and /proc/<pid>/environ separates with NUL
 NEWLINES = re.compile(r'\r\n|\r|\x00')
 
-# What Read, grep and a diff put in front of a line, up to two deep (a numbered
-# view of grep output). It hides line-start patterns and private key blocks.
-LINE_PREFIX = re.compile(
-    r'(?m)^(?:[ \t]*(?:\d+(?:→|\t|:|-)|[+-](?!-{4}(?:BEGIN|END) )|[^:\n]{1,200}:\d+:'
-    r'|\S+-\d+-|(?=[^:\n]*[./])[^:\n]{1,200}:)){1,2}'
+# What Read, grep and a diff put in front of a line, one or two deep (a numbered
+# view of grep output). It hides line-start patterns and private key blocks. Each
+# depth is read on its own, since a second prefix can turn out to be the secret's
+# own line.
+_PREFIX = (
+    r'(?:[ \t]*(?:\d+(?:→|\t|:|-)|[+-](?!-{4}(?:BEGIN|END) )|[^:\n]{1,200}:\d+:'
+    r'|\S+-\d+-|(?=[^:\n]*[./])[^:\n]{1,200}:))'
 )
+LINE_PREFIXES = [re.compile(rf'(?m)^{_PREFIX}{{{depth}}}') for depth in (1, 2)]
 
 
 def clean(text):
@@ -288,9 +291,11 @@ def clean(text):
     with the sequences gone, so a token split by one is whole; and with line
     prefixes gone too.
     """
-    marked = CONTROLS.sub('\x00', NEWLINES.sub('\n', text.replace(MASK, '')))
+    marked = CONTROLS.sub('\x00', NEWLINES.sub('\n', text))
     plain = marked.replace('\x00', '')
-    ranges = secret_ranges(plain) + secret_ranges(plain, [m.span() for m in LINE_PREFIX.finditer(plain)])
+    ranges = secret_ranges(plain)
+    for prefix in LINE_PREFIXES:
+        ranges += secret_ranges(plain, [m.span() for m in prefix.finditer(plain)])
     marks = [m.start() for m in re.finditer('\x00', marked)]
     if marks:
         ranges += [(start - bisect.bisect_left(marks, start), end - bisect.bisect_left(marks, end))
@@ -668,16 +673,18 @@ DECISION_TOOLS = ('AskUserQuestion', 'ExitPlanMode')
 REFUSAL = "The user doesn't want to"
 
 
-def saved_output(entry, stub):
+def saved_output(entry, stub, own_outputs):
     """The whole of a result that was too large for the session file, or None."""
     stored = entry.get('toolUseResult')
     stored = stored if isinstance(stored, dict) else {}
     named = re.search(r'Full output saved to: (.+)', stub)
-    for path in (stored.get('persistedOutputPath'), named and named.group(1).strip()):
-        if not isinstance(path, str):
+    # Only Claude Code's own files, and only this session's when the path comes
+    # from the text, since a command or a web page could have written that
+    projects = os.path.join(HOME_DIR, '.claude', 'projects')
+    for path, root in ((stored.get('persistedOutputPath'), projects), (named and named.group(1).strip(), own_outputs)):
+        if not isinstance(path, str) or not root:
             continue
-        # Only Claude Code's own files: the path comes from the session file
-        real, root = os.path.realpath(path), os.path.realpath(os.path.join(HOME_DIR, '.claude', 'projects'))
+        real, root = os.path.realpath(path), os.path.realpath(root)
         if real.startswith(root + os.sep) and os.path.isfile(real):
             with open(real, encoding='utf-8', errors='replace') as f:
                 return f.read()
@@ -685,11 +692,12 @@ def saved_output(entry, stub):
     return whole if isinstance(whole, str) else None
 
 
-def format_tool_result_entry(entry, decisions=(), full=False):
+def format_tool_result_entry(entry, decisions=(), full=False, own_outputs=None):
     """Format tool result from a user entry - match native format (no blank line after ⎿).
 
     decisions: ids of the tool calls whose results are never shortened.
     full: shorten nothing.
+    own_outputs: the folder where this session saved its oversized results.
     """
     content = entry.get('message', {}).get('content', [])
     lines = []
@@ -701,7 +709,7 @@ def format_tool_result_entry(entry, decisions=(), full=False):
         text = content_text(result)
 
         if full and text.startswith('<persisted-output>'):
-            text = saved_output(entry, text) or text + '\n[The rest of this output is missing: its file is gone or unreadable.]'
+            text = saved_output(entry, text, own_outputs) or text + '\n[The rest of this output is missing: its file is gone or unreadable.]'
 
         if full or block.get('tool_use_id') in decisions or text.startswith(REFUSAL):
             if text:
@@ -764,6 +772,8 @@ def export_session(jsonl_path, output_path, full=False):
                  for block in entry.get('message', {}).get('content', [])
                  if isinstance(block, dict) and block.get('name') in DECISION_TOOLS}
 
+    own_outputs = os.path.join(os.path.splitext(jsonl_path)[0], 'tool-results')
+
     # Process entries in order
     for entry in entries:
         entry_type = entry.get('type', '')
@@ -776,7 +786,7 @@ def export_session(jsonl_path, output_path, full=False):
             output_lines.append("")
 
         elif entry_type == 'user':
-            formatted = format_user_message(entry) or format_tool_result_entry(entry, decisions, full)
+            formatted = format_user_message(entry) or format_tool_result_entry(entry, decisions, full, own_outputs)
             if formatted:
                 output_lines.append(formatted)
                 # Add blank line after the block (matches native format)

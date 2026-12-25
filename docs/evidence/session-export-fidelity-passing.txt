@@ -9,8 +9,10 @@ test_a_bare_return_in_a_written_file_is_still_a_line_break (test_export_fidelity
 test_a_color_code_inside_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_a_color_code_inside_a_secret) ... ok
 test_a_key_that_an_edit_only_partly_changes (test_export_fidelity.SecretsBehindPrefixes.test_a_key_that_an_edit_only_partly_changes) ... ok
 test_a_numbered_key_inside_an_agents_report (test_export_fidelity.SecretsBehindPrefixes.test_a_numbered_key_inside_an_agents_report) ... ok
+test_a_removed_character_never_joins_a_token_to_a_word (test_export_fidelity.SecretsBehindPrefixes.test_a_removed_character_never_joins_a_token_to_a_word) ... ok
 test_a_secret_found_inside_another_ends_with_the_longer_one (test_export_fidelity.SecretsBehindPrefixes.test_a_secret_found_inside_another_ends_with_the_longer_one) ... ok
 test_a_secret_that_starts_like_a_prefix (test_export_fidelity.SecretsBehindPrefixes.test_a_secret_that_starts_like_a_prefix) ... ok
+test_a_url_password_on_a_diff_line (test_export_fidelity.SecretsBehindPrefixes.test_a_url_password_on_a_diff_line) ... ok
 test_control_characters_next_to_a_secret (test_export_fidelity.SecretsBehindPrefixes.test_control_characters_next_to_a_secret) ... ok
 test_edits (test_export_fidelity.SecretsBehindPrefixes.test_edits) ... ok
 test_line_numbers_survive_when_nothing_is_secret (test_export_fidelity.SecretsBehindPrefixes.test_line_numbers_survive_when_nothing_is_secret) ... ok
@@ -69,6 +71,6 @@ test_raw_base64_signature (test_export_session.UrlQueryTokenTest.test_raw_base64
 test_token_followed_by_any_punctuation (test_export_session.UrlQueryTokenTest.test_token_followed_by_any_punctuation) ... ok
 
 ----------------------------------------------------------------------
-Ran 69 tests in 0.644s
+Ran 71 tests in 0.713s
 
 OK
